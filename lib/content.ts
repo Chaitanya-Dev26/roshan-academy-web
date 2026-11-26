@@ -30,17 +30,26 @@ export const hero = {
   secondary: { label: "Watch a free lesson", href: "#lesson" },
 };
 
-// Demo market data for the hero ticker (not live)
-export const tickers = [
-  { name: "Nifty 50", symbol: "NIFTY", icon: "N50", currency: "₹", base: 24318.45, change: 0.42 },
-  { name: "Bank Nifty", symbol: "BANKNIFTY", icon: "BNK", currency: "₹", base: 52140.1, change: -0.18 },
-  { name: "Sensex", symbol: "SENSEX", icon: "SNX", currency: "₹", base: 80112.6, change: 0.35 },
-  { name: "Bitcoin", symbol: "BTC", icon: "₿", currency: "$", base: 96420.0, change: 1.84 },
-  { name: "Ethereum", symbol: "ETH", icon: "Ξ", currency: "$", base: 3412.55, change: 2.11 },
-  { name: "Euro / Dollar", symbol: "EURUSD", icon: "€$", currency: "", base: 1.0842, change: -0.07 },
-  { name: "Gold", symbol: "XAUUSD", icon: "AU", currency: "$", base: 2648.3, change: 0.63 },
-  { name: "S&P 500", symbol: "SPX", icon: "SPX", currency: "$", base: 5998.7, change: 0.27 },
-  { name: "Reliance", symbol: "RELIANCE", icon: "REL", currency: "₹", base: 1287.4, change: -0.52 },
+// Demo market data for the hero ticker (not live).
+// logo: file(s) in /public/logos. "plate" = wordmark logos shown on a white badge.
+export type TickerLogo = { src: string[]; plate?: boolean };
+export const tickers: {
+  name: string;
+  symbol: string;
+  logo: TickerLogo;
+  currency: string;
+  base: number;
+  change: number;
+}[] = [
+  { name: "Nifty 50", symbol: "NIFTY", logo: { src: ["/logos/nifty50.svg"], plate: true }, currency: "₹", base: 24318.45, change: 0.42 },
+  { name: "Bank Nifty", symbol: "BANKNIFTY", logo: { src: ["/logos/nse.svg"], plate: true }, currency: "₹", base: 52140.1, change: -0.18 },
+  { name: "Sensex", symbol: "SENSEX", logo: { src: ["/logos/sensex.svg"], plate: true }, currency: "₹", base: 80112.6, change: 0.35 },
+  { name: "Bitcoin", symbol: "BTC", logo: { src: ["/logos/bitcoin.svg"] }, currency: "$", base: 96420.0, change: 1.84 },
+  { name: "Ethereum", symbol: "ETH", logo: { src: ["/logos/ethereum.svg"] }, currency: "$", base: 3412.55, change: 2.11 },
+  { name: "Euro / Dollar", symbol: "EURUSD", logo: { src: ["/logos/flag-eu.svg", "/logos/flag-us.svg"] }, currency: "", base: 1.0842, change: -0.07 },
+  { name: "Gold", symbol: "XAUUSD", logo: { src: ["/logos/gold.svg"] }, currency: "$", base: 2648.3, change: 0.63 },
+  { name: "S&P 500", symbol: "SPX", logo: { src: ["/logos/sp-global.svg"], plate: true }, currency: "$", base: 5998.7, change: 0.27 },
+  { name: "Reliance", symbol: "RELIANCE", logo: { src: ["/logos/reliance.svg"], plate: true }, currency: "₹", base: 1287.4, change: -0.52 },
 ];
 
 // Pinned scroll story: the chart morphs noise → structure → breakout

@@ -1,12 +1,43 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { tickers } from "@/lib/content";
+import Image from "next/image";
+import { tickers, type TickerLogo as Logo } from "@/lib/content";
 
 type Quote = (typeof tickers)[number] & { price: number; openChange: number };
 
 function fmt(n: number) {
   return n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** Instrument logo: wordmarks on a white badge, icons on a dark badge, currency pairs as two overlapping flags. */
+function TickerLogo({ logo }: { logo: Logo }) {
+  if (logo.src.length > 1) {
+    return (
+      <span className="relative size-9 shrink-0">
+        {logo.src.map((src, i) => (
+          <Image
+            key={src}
+            src={src}
+            alt=""
+            width={24}
+            height={24}
+            unoptimized
+            className={`absolute size-6 rounded-full object-cover ring-2 ring-bg ${i === 0 ? "left-0 top-0" : "bottom-0 right-0"}`}
+          />
+        ))}
+      </span>
+    );
+  }
+  return (
+    <span
+      className={`grid shrink-0 place-items-center overflow-hidden ${
+        logo.plate ? "h-9 w-16 rounded-lg bg-white px-1.5 py-1" : "size-9 rounded-full bg-white/[0.06] p-2"
+      }`}
+    >
+      <Image src={logo.src[0]} alt="" width={64} height={36} unoptimized className="size-full object-contain" />
+    </span>
+  );
 }
 
 /** Infinite marquee of asset cards with mock "live" prices (Coinmonster-style). */
@@ -44,9 +75,7 @@ export default function Ticker() {
               data-glow
               className="flex min-w-[210px] items-center gap-3 rounded-xl border border-line bg-bg/60 px-4 py-3"
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.06] font-mono text-[10px] font-semibold tracking-tight text-fg/80">
-                {q.icon}
-              </span>
+              <TickerLogo logo={q.logo} />
               <div className="leading-tight">
                 <p className="text-sm font-medium">
                   {q.name} <span className="text-muted">{q.symbol}</span>

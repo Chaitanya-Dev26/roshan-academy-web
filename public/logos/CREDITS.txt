@@ -1,0 +1,6 @@
+Ticker logos (used only to identify the listed instruments):
+- nifty50.svg, nse.svg, reliance.svg: English Wikipedia (non-free logos; trademarks of NSE / Reliance Industries)
+- sensex.svg, sp-global.svg: Wikimedia Commons (trademarks of BSE / S&P Dow Jones Indices)
+- bitcoin.svg, ethereum.svg: Simple Icons (CC0), recoloured
+- flag-eu.svg, flag-us.svg: flag-icons (MIT)
+- gold.svg: custom
