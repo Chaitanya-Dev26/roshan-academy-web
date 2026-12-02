@@ -32,10 +32,18 @@ function TickerLogo({ logo }: { logo: Logo }) {
   return (
     <span
       className={`grid shrink-0 place-items-center overflow-hidden ${
-        logo.plate ? "h-9 w-16 rounded-lg bg-white px-1.5 py-1" : "size-9 rounded-full bg-white/[0.06] p-2"
+        logo.plate ? "h-9 w-16 rounded-lg bg-white" : "size-9 rounded-full bg-white/[0.06]"
       }`}
     >
-      <Image src={logo.src[0]} alt="" width={64} height={36} unoptimized className="size-full object-contain" />
+      {/* width/height must match the CSS size, or next/image warns about a modified aspect ratio */}
+      <Image
+        src={logo.src[0]}
+        alt=""
+        width={logo.plate ? 52 : 20}
+        height={logo.plate ? 28 : 20}
+        unoptimized
+        className={`object-contain ${logo.plate ? "h-7 w-[52px]" : "size-5"}`}
+      />
     </span>
   );
 }
