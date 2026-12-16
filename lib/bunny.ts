@@ -1,0 +1,155 @@
+import "server-only";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { env } from "@/lib/env";
+import type { VideoStatus } from "@/db/schema";
+
+/**
+ * Bunny Stream API (https://bunny.net/docs/stream/). Server-only: the API key must never reach the browser.
+ * The browser only ever gets a short-lived, per-video upload signature from `signUpload`.
+ */
+
+const API = "https://video.bunnycdn.com";
+export const TUS_ENDPOINT = `${API}/tusupload`;
+
+function config() {
+  const libraryId = env.BUNNY_STREAM_LIBRARY_ID;
+  const apiKey = env.BUNNY_STREAM_API_KEY;
+  if (!libraryId || !apiKey) throw new Error("Bunny Stream is not configured (BUNNY_STREAM_LIBRARY_ID / BUNNY_STREAM_API_KEY)");
+  return { libraryId, apiKey };
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const { apiKey } = config();
+  const res = await fetch(`${API}${path}`, {
+    ...init,
+    headers: { AccessKey: apiKey, Accept: "application/json", "Content-Type": "application/json", ...init.headers },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`Bunny ${init.method ?? "GET"} ${path} failed: ${res.status} ${body.slice(0, 200)}`);
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+/** Subset of Bunny's VideoModel that we use */
+export type BunnyVideo = {
+  guid: string;
+  title: string;
+  status: number;
+  encodeProgress: number;
+  /** Seconds */
+  length: number;
+  thumbnailFileName: string | null;
+  availableResolutions: string | null;
+};
+
+/** Create an empty video object; the file is then uploaded to it with TUS. */
+export async function createVideo(title: string) {
+  const { libraryId } = config();
+  return request<BunnyVideo>(`/library/${libraryId}/videos`, { method: "POST", body: JSON.stringify({ title }) });
+}
+
+export async function getVideo(videoId: string) {
+  const { libraryId } = config();
+  return request<BunnyVideo>(`/library/${libraryId}/videos/${encodeURIComponent(videoId)}`);
+}
+
+export async function deleteVideo(videoId: string) {
+  const { libraryId } = config();
+  try {
+    await request(`/library/${libraryId}/videos/${encodeURIComponent(videoId)}`, { method: "DELETE" });
+  } catch (e) {
+    // Already gone is fine
+    if (!(e instanceof Error && e.message.includes(" 404 "))) throw e;
+  }
+}
+
+export type UploadTicket = {
+  endpoint: string;
+  libraryId: string;
+  videoId: string;
+  signature: string;
+  /** Unix seconds */
+  expires: number;
+};
+
+/**
+ * Pre-signed TUS upload permission for one video:
+ * SHA256(libraryId + apiKey + expires + videoId), hex. Valid for 6 hours (Bunny recommends ≥ 1 hour).
+ */
+export function signUpload(videoId: string, ttlSeconds = 6 * 60 * 60): UploadTicket {
+  const { libraryId, apiKey } = config();
+  const expires = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const signature = createHash("sha256").update(`${libraryId}${apiKey}${expires}${videoId}`).digest("hex");
+  return { endpoint: TUS_ENDPOINT, libraryId, videoId, signature, expires };
+}
+
+/**
+ * Bunny's numeric video status → ours.
+ * 0 Queued, 1 Processing, 2 Encoding, 3 Finished, 4 Resolution finished (first playable), 5 Failed,
+ * 6 PresignedUploadStarted, 7 PresignedUploadFinished, 8 PresignedUploadFailed. Others (captions, AI…) → null.
+ */
+export function mapStatus(code: number): VideoStatus | null {
+  switch (code) {
+    case 0:
+    case 1:
+    case 2:
+    case 7:
+      return "processing";
+    case 3:
+    case 4:
+      return "ready";
+    case 5:
+    case 8:
+      return "failed";
+    case 6:
+      return "uploading";
+    default:
+      return null;
+  }
+}
+
+/** Signed player links last this long. Only loading the player needs a valid link, not watching to the end. */
+export const EMBED_TTL_SECONDS = 60 * 60;
+
+/**
+ * Player iframe URL for one video (https://bunny.net/docs/stream/player/signed-embeds.md).
+ * With BUNNY_STREAM_TOKEN_KEY set (and "Embed view token authentication" on in the library's Security
+ * settings), the link carries token = SHA256(tokenKey + videoId + expires) in hex, so a copied link stops
+ * working when it expires. Only call this after checking the viewer may watch the lesson.
+ */
+export function embedUrl(videoId: string, { startSec = 0 }: { startSec?: number } = {}) {
+  const { libraryId } = config();
+  const params = new URLSearchParams({ autoplay: "false", preload: "true", rememberPosition: "false" });
+  if (startSec > 0) params.set("t", String(Math.floor(startSec)));
+  const key = env.BUNNY_STREAM_TOKEN_KEY;
+  if (key) {
+    const expires = Math.floor(Date.now() / 1000) + EMBED_TTL_SECONDS;
+    params.set("token", createHash("sha256").update(`${key}${videoId}${expires}`).digest("hex"));
+    params.set("expires", String(expires));
+  }
+  return { src: `https://player.mediadelivery.net/embed/${libraryId}/${encodeURIComponent(videoId)}?${params}`, signed: Boolean(key) };
+}
+
+/** Public thumbnail URL, when the CDN hostname is configured */
+export function thumbnailUrl(video: Pick<BunnyVideo, "guid" | "thumbnailFileName">) {
+  const host = env.BUNNY_STREAM_CDN_HOSTNAME;
+  if (!host || !video.thumbnailFileName) return null;
+  return `https://${host.replace(/^https?:\/\//, "").replace(/\/$/, "")}/${video.guid}/${video.thumbnailFileName}`;
+}
+
+/**
+ * Webhook requests are signed: HMAC-SHA256 of the exact raw body, keyed with the library's read-only API key,
+ * sent as lowercase hex in `X-BunnyStream-Signature`. Must be checked on the raw text, before JSON parsing.
+ */
+export function verifyWebhookSignature(rawBody: string, signature: string | null, version: string | null, algorithm: string | null) {
+  const key = env.BUNNY_STREAM_READ_ONLY_KEY;
+  if (!key || !signature) return false;
+  if (version && version !== "v1") return false;
+  if (algorithm && algorithm.toLowerCase() !== "hmac-sha256") return false;
+  const expected = createHmac("sha256", key).update(rawBody, "utf8").digest("hex");
+  const a = Buffer.from(expected, "utf8");
+  const b = Buffer.from(signature.trim().toLowerCase(), "utf8");
+  return a.length === b.length && timingSafeEqual(a, b);
+}

@@ -1,0 +1,95 @@
+import { relations, sql } from "drizzle-orm";
+import { boolean, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { user } from "./auth";
+import { tiers, videoStatuses } from "../../lib/course-meta";
+
+// The value lists live in lib/course-meta.ts so client components can use them without pulling in Drizzle
+export { tiers, videoStatuses, type Tier, type VideoStatus } from "../../lib/course-meta";
+
+export const tierEnum = pgEnum("tier", tiers);
+export const videoStatusEnum = pgEnum("video_status", videoStatuses);
+
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+};
+
+export const courseModule = pgTable(
+  "module",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    position: integer("position").notNull(),
+    minTier: tierEnum("min_tier").notNull().default("starter"),
+    published: boolean("published").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [index("module_position_idx").on(t.position)],
+);
+
+export const lesson = pgTable(
+  "lesson",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    moduleId: uuid("module_id")
+      .notNull()
+      .references(() => courseModule.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    position: integer("position").notNull(),
+    /** Bunny Stream video GUID. Null until an upload is started. */
+    bunnyVideoId: text("bunny_video_id").unique(),
+    videoStatus: videoStatusEnum("video_status").notNull().default("none"),
+    /** Bunny's encoding progress, 0–100, while processing */
+    encodeProgress: integer("encode_progress").notNull().default(0),
+    durationSec: integer("duration_sec"),
+    thumbnailUrl: text("thumbnail_url"),
+    isFreePreview: boolean("is_free_preview").notNull().default(false),
+    published: boolean("published").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("lesson_module_slug_uq").on(t.moduleId, t.slug),
+    index("lesson_module_position_idx").on(t.moduleId, t.position),
+  ],
+);
+
+/** Where each student stopped in each lesson. Written from the player in Phase 3. */
+export const lessonProgress = pgTable(
+  "lesson_progress",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    lessonId: uuid("lesson_id")
+      .notNull()
+      .references(() => lesson.id, { onDelete: "cascade" }),
+    positionSec: integer("position_sec").notNull().default(0),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .default(sql`now()`)
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.lessonId] }), index("lesson_progress_lesson_idx").on(t.lessonId)],
+);
+
+export const courseModuleRelations = relations(courseModule, ({ many }) => ({
+  lessons: many(lesson),
+}));
+
+export const lessonRelations = relations(lesson, ({ one, many }) => ({
+  module: one(courseModule, { fields: [lesson.moduleId], references: [courseModule.id] }),
+  progress: many(lessonProgress),
+}));
+
+export const lessonProgressRelations = relations(lessonProgress, ({ one }) => ({
+  user: one(user, { fields: [lessonProgress.userId], references: [user.id] }),
+  lesson: one(lesson, { fields: [lessonProgress.lessonId], references: [lesson.id] }),
+}));

@@ -16,7 +16,7 @@ export const nav = {
     { label: "Results", href: "#results" },
     { label: "Pricing", href: "#pricing" },
   ],
-  login: { label: "Log in", href: "#" },
+  login: { label: "Log in", href: "/login" },
   cta: { label: "Join now", href: "#pricing" },
 };
 
@@ -276,10 +276,54 @@ export const finalCta = {
 export const footer = {
   year: 2026,
   columns: [
-    { title: "Learn", links: ["Curriculum", "Free lesson", "Pricing", "FAQ"] },
-    { title: "Company", links: ["About", "Results", "Contact"] },
-    { title: "Social", links: ["YouTube", "Instagram", "Telegram", "X"] },
+    {
+      title: "Learn",
+      links: [
+        { label: "Curriculum", href: "/#curriculum" },
+        { label: "Free lesson", href: "/#lesson" },
+        { label: "Pricing", href: "/#pricing" },
+        { label: "FAQ", href: "/#faq" },
+      ],
+    },
+    {
+      title: "Company",
+      links: [
+        { label: "About", href: "/#about" },
+        { label: "Results", href: "/#results" },
+        { label: "Contact", href: "/contact" },
+      ],
+    },
+    {
+      // PLACEHOLDER: replace "#" with Roshan's real profile links
+      title: "Social",
+      links: [
+        { label: "YouTube", href: "#" },
+        { label: "Instagram", href: "#" },
+        { label: "Telegram", href: "#" },
+        { label: "X", href: "#" },
+      ],
+    },
+  ],
+  legal: [
+    { label: "Privacy", href: "/privacy" },
+    { label: "Terms", href: "/terms" },
+    { label: "Refunds", href: "/refunds" },
+    { label: "Contact", href: "/contact" },
   ],
   disclaimer:
     "Risk disclaimer: Trading in stocks, derivatives, forex and crypto involves substantial risk of loss and is not suitable for every investor. All content is for educational purposes only and does not constitute financial advice. Past performance is not indicative of future results.",
+};
+
+/**
+ * Business details shown on the Contact and legal pages. Razorpay checks that the site shows these before
+ * approving live payments. PLACEHOLDER: replace with Roshan's real details.
+ */
+export const business = {
+  legalName: "Roshan Trading Academy",
+  email: "support@example.com",
+  phone: "+91 00000 00000",
+  address: "Address line, City, State, PIN, India",
+  hours: "Monday to Friday, 10:00–18:00 IST",
+  jurisdiction: "courts of [City], India",
+  lastUpdated: "16 December 2026",
 };

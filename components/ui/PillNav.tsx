@@ -3,11 +3,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { brand, nav } from "@/lib/content";
+import { authClient } from "@/lib/auth-client";
 
 export default function PillNav() {
   const [hovered, setHovered] = useState<number | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  // Checked in the browser so the landing page itself stays static and fast
+  const { data: session } = authClient.useSession();
+  const account = session ? { label: "Dashboard", href: "/dashboard" } : nav.login;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -51,10 +55,10 @@ export default function PillNav() {
         {/* Right actions */}
         <div className="flex items-center gap-3">
           <Link
-            href={nav.login.href}
+            href={account.href}
             className="hidden rounded-full border border-line px-5 py-2.5 text-sm transition-colors hover:border-fg/40 md:inline-block"
           >
-            {nav.login.label}
+            {account.label}
           </Link>
           <Link
             href={nav.cta.href}
@@ -94,9 +98,16 @@ export default function PillNav() {
           </Link>
         ))}
         <Link
+          href={account.href}
+          onClick={() => setOpen(false)}
+          className="mt-8 rounded-full border border-line py-4 text-center font-medium"
+        >
+          {account.label}
+        </Link>
+        <Link
           href={nav.cta.href}
           onClick={() => setOpen(false)}
-          className="mt-8 rounded-full bg-accent py-4 text-center font-medium text-white"
+          className="rounded-full bg-accent py-4 text-center font-medium text-white"
         >
           {nav.cta.label} ↗
         </Link>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { brand, footer } from "@/lib/content";
 
 export default function Footer() {
@@ -14,10 +15,10 @@ export default function Footer() {
               <p className="mb-4 font-mono text-xs uppercase tracking-widest text-muted">{c.title}</p>
               <ul className="space-y-2.5">
                 {c.links.map((l) => (
-                  <li key={l}>
-                    <a href="#" className="text-fg/80 transition-colors hover:text-fg">
-                      {l}
-                    </a>
+                  <li key={l.label}>
+                    <Link href={l.href} className="text-fg/80 transition-colors hover:text-fg">
+                      {l.label}
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -31,10 +32,12 @@ export default function Footer() {
 
         <div className="mt-10 flex flex-col justify-between gap-3 text-xs text-muted sm:flex-row">
           <p>© {footer.year} {brand.name} {brand.suffix}. All rights reserved.</p>
-          <p className="flex gap-6">
-            <a href="#" className="hover:text-fg">Privacy</a>
-            <a href="#" className="hover:text-fg">Terms</a>
-            <a href="#" className="hover:text-fg">Refunds</a>
+          <p className="flex flex-wrap gap-x-6 gap-y-2">
+            {footer.legal.map((l) => (
+              <Link key={l.href} href={l.href} className="hover:text-fg">
+                {l.label}
+              </Link>
+            ))}
           </p>
         </div>
       </div>

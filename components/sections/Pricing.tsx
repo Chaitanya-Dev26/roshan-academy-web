@@ -98,7 +98,8 @@ export default function Pricing() {
                 </ul>
 
                 <Link
-                  href="#"
+                  // Checkout sends logged-out visitors to sign up first, then back here
+                  href={`/checkout/${p.name.toLowerCase()}-${yearly ? "yearly" : "monthly"}`}
                   className={`mt-10 rounded-full py-3.5 text-center text-[15px] font-medium transition-colors duration-300 ${
                     p.featured
                       ? "bg-accent text-white hover:bg-accent-soft"

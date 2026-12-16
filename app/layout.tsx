@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter_Tight, Instrument_Serif, JetBrains_Mono } from "next/font/google";
-import SmoothScroll from "@/components/providers/SmoothScroll";
 import "./globals.css";
 
 const interTight = Inter_Tight({
@@ -24,7 +23,10 @@ const description =
   "Learn to trade with clarity. Video lessons, live breakdowns and a proven framework for price action, risk and discipline.";
 
 export const metadata: Metadata = {
-  title: "Roshan Trading Academy: Master the markets",
+  title: {
+    default: "Roshan Trading Academy: Master the markets",
+    template: "%s · Roshan Trading Academy",
+  },
   description,
   openGraph: {
     title: "Roshan Trading Academy",
@@ -46,7 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${interTight.variable} ${instrumentSerif.variable} ${jetbrains.variable} antialiased`}
     >
       <body>
-        <SmoothScroll>{children}</SmoothScroll>
+        {children}
       </body>
     </html>
   );
