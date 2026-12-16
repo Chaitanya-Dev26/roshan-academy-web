@@ -2,7 +2,9 @@
 
 Everything still open after Phases 1–6 (status on 16 Dec 2026). The details are in the linked docs; this page is the index.
 
-- **Code:** all six phases are built and tested on localhost. Nothing is committed yet (branch `feat/p1-auth`).
+- **Code:** all six phases are built, tested on localhost and pushed to GitHub on `feat/p1-auth`.
+- **Original design:** saved as the tag `ui-v1`.
+- **Redesign:** happens on `feat/ui-redesign`.
 - **Related docs:**
   - `docs/launch-checklist.md`: every step to go live (43 open items)
   - `docs/razorpay-integration.md`: payments, on hold until Roshan's KYC
@@ -61,7 +63,7 @@ The app screens look too generic ("AI-looking"), especially the admin and studen
 
 ## 5. Small open questions
 
-- [ ] **Commit:** commit and push all six phases to `feat/p1-auth`? Phase 1 was marked "on hold" earlier.
+- [x] **Commit:** done on 17 Dec 2026. All six phases are on `feat/p1-auth`, tagged `ui-v1` (the original design). The redesign happens on `feat/ui-redesign`.
 - [ ] **Neon Auth:** turn it off in the Neon project? We use Better Auth, so it isn't needed.
 - [ ] **`npm audit`:** it reports issues. Run `npm audit fix` (the safe version, not `--force`) and review what changes.
 - [ ] **Prices in two places:** the landing page prices come from `lib/content.ts`, and checkout reads the database. After any price change, run `npm run billing:plans` so they match.
