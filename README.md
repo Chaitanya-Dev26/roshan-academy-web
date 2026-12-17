@@ -12,6 +12,16 @@ npm run dev      # http://localhost:3000
 npm run build    # production build
 ```
 
+## How to show each design
+
+```bash
+git switch feat/p1-auth        # design 1 (full platform)
+git switch feat/ui-redesign    # design 2 (dark)
+git switch feat/ui-v3-light    # design 3 (light) – landing is at /landing-v2 for now
+```
+
+After each switch, restart the dev server (`npm run dev`), then open http://localhost:3000.
+
 ## Structure
 - `app/(marketing)/`: public landing page
 - `components/sections/`: page sections (Hero, Journey, Pricing, …)
