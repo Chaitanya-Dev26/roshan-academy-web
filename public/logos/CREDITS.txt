@@ -4,3 +4,4 @@ Ticker logos (used only to identify the listed instruments):
 - bitcoin.svg, ethereum.svg: Simple Icons (CC0), recoloured
 - flag-eu.svg, flag-us.svg: flag-icons (MIT)
 - gold.svg: custom
+- tradingview.svg, zerodha.svg: Simple Icons (CC0). Shown on the landing page to name platforms covered in the course; no affiliation.

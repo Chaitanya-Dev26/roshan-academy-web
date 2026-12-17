@@ -39,21 +39,21 @@ function statusAt(ms: number) {
 }
 
 /** Quiet "NSE open · 14:32 IST" line for the hero */
-export default function MarketStatus({ className = "" }: { className?: string }) {
+export default function MarketStatus({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   const ms = useSyncExternalStore(subscribe, now, () => 0);
   if (!ms) return <p aria-hidden className={`h-5 ${className}`} />;
   const s = statusAt(ms);
   const label = s.state === "open" ? "NSE is open" : s.state === "pre" ? "NSE pre-open" : "NSE is closed";
 
   return (
-    <p className={`flex h-5 items-center gap-2.5 text-[13px] text-fg/60 ${className}`}>
+    <p className={`flex h-5 items-center gap-2.5 whitespace-nowrap text-[13px] text-fg/60 ${className}`}>
       <span aria-hidden className="relative flex size-2">
         {s.state === "open" && <span className="absolute inset-0 animate-ping rounded-full bg-up/60 [animation-duration:2.4s]" />}
         <span className={`relative size-2 rounded-full ${s.state === "open" ? "bg-up" : s.state === "pre" ? "bg-[#f5b544]" : "bg-muted"}`} />
       </span>
       <span className="text-fg/85">{label}</span>
-      <span aria-hidden className="text-muted">·</span>
-      <span>{s.note}</span>
+      <span aria-hidden className={`text-muted ${compact ? "max-sm:hidden" : ""}`}>·</span>
+      <span className={compact ? "max-sm:hidden" : ""}>{s.note}</span>
       <span aria-hidden className="text-muted">·</span>
       <time className="font-mono tabular-nums">{s.clock} IST</time>
     </p>
