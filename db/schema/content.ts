@@ -93,3 +93,50 @@ export const lessonProgressRelations = relations(lessonProgress, ({ one }) => ({
   user: one(user, { fields: [lessonProgress.userId], references: [user.id] }),
   lesson: one(lesson, { fields: [lessonProgress.lessonId], references: [lesson.id] }),
 }));
+
+/** A student's private note on a lesson, optionally pinned to a moment in the video */
+export const lessonNote = pgTable(
+  "lesson_note",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    lessonId: uuid("lesson_id")
+      .notNull()
+      .references(() => lesson.id, { onDelete: "cascade" }),
+    /** Seconds into the video when the note was written; null when there was no video playing */
+    positionSec: integer("position_sec"),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("lesson_note_user_lesson_idx").on(t.userId, t.lessonId)],
+);
+
+/** Short updates from the coach, shown on every student's dashboard */
+export const announcement = pgTable(
+  "announcement",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("announcement_created_idx").on(t.createdAt)],
+);
+
+/** A download for a lesson: a link to a file the coach hosts elsewhere (Google Drive, Dropbox…) */
+export const lessonResource = pgTable(
+  "lesson_resource",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    lessonId: uuid("lesson_id")
+      .notNull()
+      .references(() => lesson.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    url: text("url").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("lesson_resource_lesson_idx").on(t.lessonId)],
+);

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { and, asc, desc, eq, gt, isNotNull, lt, max } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { courseModule, lesson, tiers } from "@/db/schema";
+import { courseModule, lesson, lessonResource, tiers } from "@/db/schema";
 import { bunnyEnabled } from "@/lib/env";
 import { createVideo, deleteVideo, signUpload, type UploadTicket } from "@/lib/bunny";
 import { syncFromBunny } from "@/lib/videos";
@@ -320,4 +320,34 @@ function removeFromBunny(videoIds: string[]) {
       await deleteVideo(v).catch((e) => console.error(`[bunny] delete ${v} failed`, e));
     }
   });
+}
+
+// ---------- Downloads (links to files hosted elsewhere) ----------
+
+const resourceSchema = z.object({
+  title: z.string().trim().min(2, "Name is too short").max(120, "Name is too long"),
+  url: z
+    .string()
+    .trim()
+    .max(2000, "Link is too long")
+    .pipe(z.url({ protocol: /^https$/, error: "Paste a full link starting with https://" })),
+});
+
+export async function addResource(lessonId: string, _state: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  if (!id.safeParse(lessonId).success) return { error: "Lesson not found." };
+  const parsed = resourceSchema.safeParse({ title: formData.get("title"), url: formData.get("url") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form." };
+  const [exists] = await db.select({ id: lesson.id }).from(lesson).where(eq(lesson.id, lessonId)).limit(1);
+  if (!exists) return { error: "Lesson not found." };
+  await db.insert(lessonResource).values({ lessonId, ...parsed.data });
+  refresh();
+  return { saved: true };
+}
+
+export async function deleteResource(resourceId: string) {
+  await requireAdmin();
+  if (!id.safeParse(resourceId).success) return;
+  await db.delete(lessonResource).where(eq(lessonResource.id, resourceId));
+  refresh();
 }

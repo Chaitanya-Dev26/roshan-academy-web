@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { Field, Notice, SubmitButton, TextLink } from "./fields";
+import { buttonClass } from "@/components/ui/styles";
 
 export default function ResetPasswordForm() {
   const params = useSearchParams();
@@ -31,7 +32,7 @@ export default function ResetPasswordForm() {
         <Notice tone="success">Your password has been changed. You&apos;ve been logged out on other devices.</Notice>
         <Link
           href="/login"
-          className="flex w-full items-center justify-center rounded-full bg-accent px-6 py-3.5 text-[15px] font-medium text-white transition-colors hover:bg-accent-soft"
+          className={`${buttonClass("primary", "lg")} w-full`}
         >
           Log in
         </Link>

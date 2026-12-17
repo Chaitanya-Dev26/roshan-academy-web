@@ -1,7 +1,8 @@
 // All site copy lives here so the client's real content can be swapped in later.
 // Everything below is PLACEHOLDER content: names, numbers, prices and quotes are not real.
 
-export type Heading = { pre: string; accent: string; post: string };
+/** Section heading: the first part in white, the rest in grey */
+export type Heading = { strong: string; soft: string };
 
 export const brand = {
   name: "ROSHAN",
@@ -59,17 +60,17 @@ export const journey = {
   steps: [
     {
       n: "01",
-      heading: { pre: "The market looks like", accent: "chaos.", post: "" },
+      heading: { strong: "The market looks like", soft: "chaos." },
       body: "Most traders see random candles and react emotionally. That is where accounts are lost.",
     },
     {
       n: "02",
-      heading: { pre: "Learn to read its", accent: "structure.", post: "" },
+      heading: { strong: "Learn to read its", soft: "structure." },
       body: "Trend, support, resistance and liquidity. Once you can see structure, the noise fades away.",
     },
     {
       n: "03",
-      heading: { pre: "Trade with an", accent: "edge.", post: "" },
+      heading: { strong: "Trade with an", soft: "edge." },
       body: "A repeatable plan with defined risk. Wait for your setup, execute calmly, manage the trade.",
     },
   ],
@@ -81,9 +82,9 @@ export const giantWord = {
 };
 
 export const mentor = {
-  number: "01",
+  number: "1",
   label: "About the mentor",
-  heading: { pre: "A decade in the", accent: "markets,", post: "distilled for you." },
+  heading: { strong: "A decade in the markets,", soft: "distilled for you." },
   paragraph:
     "I started trading with no plan and lost more than I care to admit. Over ten years I rebuilt everything around one idea: protect capital first, then let structure tell you when to act. This academy is the course I wish I had. No hype, no signals to copy, just a framework you understand and own.",
   name: "Roshan",
@@ -97,9 +98,9 @@ export const mentor = {
 };
 
 export const curriculum = {
-  number: "02",
+  number: "2",
   label: "Curriculum",
-  heading: { pre: "Six modules. One", accent: "complete", post: "system." },
+  heading: { strong: "Six modules.", soft: "One complete system." },
   intro: "Short, focused video lessons that build on each other, from your first chart to a full trading plan.",
   modules: [
     {
@@ -154,9 +155,9 @@ export const curriculum = {
 };
 
 export const lesson = {
-  number: "03",
+  number: "3",
   label: "Free lesson",
-  heading: { pre: "Watch a", accent: "free", post: "lesson." },
+  heading: { strong: "See how we teach.", soft: "Watch a lesson free." },
   title: "How to read price action like a professional",
   duration: "18:42",
   note: "No sign-up needed.",
@@ -165,9 +166,9 @@ export const lesson = {
 };
 
 export const results = {
-  number: "04",
+  number: "4",
   label: "Student results",
-  heading: { pre: "Traders who found their", accent: "edge.", post: "" },
+  heading: { strong: "Traders who found", soft: "their edge." },
   testimonials: [
     { name: "Aarav S.", city: "Mumbai", tag: "Beginner", quote: "I had blown two small accounts before this. The risk module alone changed how I size every trade." },
     { name: "Priya K.", city: "Bengaluru", tag: "Swing trader", quote: "Clear, calm and zero hype. I finally understand why a setup works instead of copying someone's calls." },
@@ -182,9 +183,9 @@ export const results = {
 };
 
 export const pricing = {
-  number: "05",
+  number: "5",
   label: "Pricing",
-  heading: { pre: "Simple,", accent: "honest", post: "pricing." },
+  heading: { strong: "Simple, honest pricing.", soft: "Cancel anytime." },
   yearlyBadge: "2 months free",
   plans: [
     {
@@ -234,9 +235,9 @@ export const pricing = {
 };
 
 export const faq = {
-  number: "06",
+  number: "6",
   label: "FAQ",
-  heading: { pre: "Questions,", accent: "answered.", post: "" },
+  heading: { strong: "Questions,", soft: "answered." },
   items: [
     {
       q: "Is this suitable for complete beginners?",
@@ -267,7 +268,7 @@ export const faq = {
 
 export const finalCta = {
   label: "Ready when you are",
-  heading: { pre: "Your", accent: "journey", post: "starts here." },
+  heading: { strong: "Your journey", soft: "starts here." },
   body: "Join 12,000+ traders learning to read the market with structure, patience and risk control.",
   cta: { label: "Join the program", href: "#pricing" },
   secondary: { label: "Watch a free lesson", href: "#lesson" },

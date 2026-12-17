@@ -1,13 +1,14 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import Link from "next/link";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { hero } from "@/lib/content";
 import { onIntroDone } from "@/lib/intro";
-import SplitPillButton from "@/components/ui/SplitPillButton";
+import CtaLink from "@/components/ui/CtaLink";
+import { buttonClass } from "@/components/ui/styles";
 import Ticker from "@/components/ui/Ticker";
+import MarketStatus from "@/components/ui/MarketStatus";
 import GlowGrid from "@/components/ui/GlowGrid";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -39,9 +40,7 @@ export default function Hero() {
     };
   }, []);
 
-  const display =
-    "font-sans font-semibold uppercase leading-[0.86] tracking-[-0.045em] text-[clamp(3rem,min(8.4vw,13.5svh),10rem)]";
-  const serif = "font-serif italic font-normal normal-case tracking-[-0.02em] leading-[0.9]";
+  const display = "font-sans font-semibold leading-[0.9] tracking-[-0.055em] text-[clamp(3.25rem,min(9vw,14svh),10.5rem)]";
 
   return (
     <section ref={root} className="relative h-svh min-h-[680px] w-full overflow-hidden">
@@ -51,61 +50,62 @@ export default function Hero() {
       </div>
 
       {/* Keep the ticker readable */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-bg via-bg/70 to-transparent"
-      />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-bg via-bg/70 to-transparent" />
 
       <div className="pointer-events-none relative flex h-full flex-col">
-        <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-between px-5 pb-6 pt-28 md:px-10 md:pt-36">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-between px-5 pb-8 pt-28 md:px-10 md:pt-32">
           {/* Top-left block */}
           <h1 className={`hero-tl ${display}`}>
-            <span className="hero-line line-mask">
-              <span className="text-muted">{hero.topLeft.muted}</span>
+            <span className="hero-line line-mask line-mask--deep">
+              <span className="text-fg/35">{hero.topLeft.muted}</span>
             </span>
-            <span className="hero-line line-mask">
-              <span className={`${serif} text-fg`}>{hero.topLeft.accent}</span>
+            <span className="hero-line line-mask line-mask--deep">
+              <span className="text-fg">{hero.topLeft.accent}.</span>
             </span>
             <span className="sr-only">
               {" "}
-              {hero.bottomRight.strong} {hero.bottomRight.muted}
+              {hero.bottomRight.strong} {hero.bottomRight.muted}.
             </span>
           </h1>
 
           {/* Bottom row: blurb + CTA left, big words right */}
           <div className="flex flex-col-reverse gap-8 md:flex-row md:items-end md:justify-between">
-            <div className="pointer-events-auto max-w-sm">
-              <p className="hero-fade mb-7 text-[15px] leading-relaxed text-fg/70">{hero.blurb}</p>
-              <div className="hero-fade flex flex-wrap items-center gap-5">
-                <SplitPillButton href={hero.cta.href} label={hero.cta.label} />
-                <Link
-                  href={hero.secondary.href}
-                  className="group flex items-center gap-2 text-sm text-fg/70 transition-colors hover:text-fg"
-                >
-                  <span className="grid size-9 place-items-center rounded-full border border-line bg-bg transition-colors group-hover:border-fg/40">
-                    ▶
-                  </span>
-                  {hero.secondary.label}
-                </Link>
+            <div className="pointer-events-auto max-w-[32rem]">
+              <p className="hero-fade mb-7 max-w-sm text-[15px] leading-relaxed text-fg/65">{hero.blurb}</p>
+              <div className="hero-fade flex flex-wrap items-center gap-3">
+                <CtaLink href={hero.cta.href}>{hero.cta.label}</CtaLink>
+                <CtaPlay href={hero.secondary.href}>{hero.secondary.label}</CtaPlay>
               </div>
+              <MarketStatus className="hero-fade mt-5" />
             </div>
 
             <div aria-hidden className={`hero-br text-right ${display}`}>
-              <span className="hero-line line-mask">
+              <span className="hero-line line-mask line-mask--deep">
                 <span className="text-fg">{hero.bottomRight.strong}</span>
               </span>
-              <span className="hero-line line-mask">
-                <span className="text-muted">{hero.bottomRight.muted}</span>
+              <span className="hero-line line-mask line-mask--deep">
+                <span className="text-fg/35">{hero.bottomRight.muted}.</span>
               </span>
             </div>
           </div>
         </div>
 
         {/* Ticker strip */}
-        <div className="hero-ticker pointer-events-auto pb-5 md:pb-6">
+        <div className="hero-ticker pointer-events-auto">
           <Ticker />
         </div>
       </div>
     </section>
+  );
+}
+
+function CtaPlay({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} className={`group ${buttonClass("ghost", "xl")}`}>
+      <svg viewBox="0 0 16 16" className="size-3.5 text-fg/70 transition-colors group-hover:text-fg" fill="currentColor" aria-hidden>
+        <path d="M5 3.4v9.2a.6.6 0 0 0 .9.5l7.3-4.6a.6.6 0 0 0 0-1L5.9 2.9a.6.6 0 0 0-.9.5Z" />
+      </svg>
+      {children}
+    </a>
   );
 }

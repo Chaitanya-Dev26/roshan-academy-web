@@ -6,7 +6,8 @@ import { db } from "@/db";
 import { subscription, user } from "@/db/schema";
 import { requireAdmin } from "@/lib/session";
 import { resolveAccess } from "@/lib/access-rules";
-import { AdminPage, PageSkeleton } from "@/components/admin/AdminUI";
+import { AdminPage, EmptyRow, PageSkeleton } from "@/components/admin/AdminUI";
+import { buttonClass, inputClass } from "@/components/ui/styles";
 import { AccessBadge } from "@/components/admin/AccessBadge";
 import { dateFmt } from "@/components/learn/LearnUI";
 
@@ -40,48 +41,59 @@ async function Students({ searchParams }: { searchParams: Promise<Record<string,
   const now = new Date();
 
   return (
-    <AdminPage title={{ pre: "Your", accent: "students." }} subtitle="Everyone with an account. Open a student to give or remove access.">
-      <form role="search" className="flex max-w-xl gap-2">
+    <AdminPage title="Students" subtitle="Everyone with an account. Open a student to give or remove access.">
+      <form role="search" className="flex max-w-lg gap-2">
         <label htmlFor="q" className="sr-only">
           Search by name or email
         </label>
-        <input
-          id="q"
-          name="q"
-          type="search"
-          defaultValue={q}
-          placeholder="Search by name or email"
-          className="block w-full rounded-full border border-line bg-bg/70 px-5 py-2.5 text-[15px] outline-none transition-colors placeholder:text-muted/70 focus:border-accent-soft focus:ring-2 focus:ring-accent/25"
-        />
-        <button type="submit" className="shrink-0 rounded-full border border-line px-5 py-2.5 text-sm font-medium text-fg/80 transition-colors hover:bg-white/[0.05] hover:text-fg">
+        <div className="relative flex-1">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden>
+            <circle cx="7" cy="7" r="4.5" />
+            <path d="m10.5 10.5 3 3" strokeLinecap="round" />
+          </svg>
+          <input id="q" name="q" type="search" defaultValue={q} placeholder="Search by name or email" className={`${inputClass} h-9 pl-9`} />
+        </div>
+        <button type="submit" className={buttonClass("ghost")}>
           Search
         </button>
       </form>
 
-      <ul className="mt-8 overflow-hidden rounded-2xl border border-line">
-        {users.map((u) => {
-          const access = resolveAccess(
-            subs.filter((s) => s.userId === u.id),
-            now,
-          );
-          return (
-            <li key={u.id} className="border-b border-line last:border-0">
-              <Link href={`/admin/students/${u.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 transition-colors hover:bg-white/[0.03]">
-                <span className="min-w-0 flex-1 basis-full sm:basis-0">
-                  <span className="block truncate font-medium">
-                    {u.name}
-                    {u.role === "admin" && <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.15em] text-accent-soft">Admin</span>}
+      <div className="mt-5 overflow-hidden rounded-lg border border-line bg-surface">
+        <div className="hidden grid-cols-[minmax(0,1fr)_10rem_8rem] gap-4 border-b border-line px-5 py-2.5 text-xs text-muted sm:grid" aria-hidden>
+          <span>Student</span>
+          <span>Access</span>
+          <span className="text-right">Joined</span>
+        </div>
+        <ul className="divide-y divide-line">
+          {users.map((u) => {
+            const access = resolveAccess(
+              subs.filter((s) => s.userId === u.id),
+              now,
+            );
+            return (
+              <li key={u.id}>
+                <Link href={`/admin/students/${u.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-5 py-3 transition-colors hover:bg-surface-2/60 sm:grid-cols-[minmax(0,1fr)_10rem_8rem]">
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2 truncate text-sm font-medium">
+                      {u.name}
+                      {u.role === "admin" && <span className="rounded border border-line-strong px-1.5 py-px text-[11px] font-normal text-fg/70">Admin</span>}
+                    </span>
+                    <span className="block truncate text-[13px] text-fg/55">{u.email}</span>
                   </span>
-                  <span className="block truncate text-sm text-fg/60">{u.email}</span>
-                </span>
-                <AccessBadge access={access} />
-                <span className="w-28 text-right text-xs text-muted">Joined {dateFmt.format(u.createdAt)}</span>
-              </Link>
-            </li>
-          );
-        })}
-        {users.length === 0 && <li className="px-5 py-10 text-center text-sm text-muted">{q ? `No one matches “${q}”.` : "No accounts yet."}</li>}
-      </ul>
+                  <span>
+                    <AccessBadge access={access} />
+                  </span>
+                  <span className="col-span-2 text-xs text-muted sm:col-span-1 sm:text-right">
+                    <span className="sm:hidden">Joined </span>
+                    {dateFmt.format(u.createdAt)}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+          {users.length === 0 && <EmptyRow>{q ? `No one matches “${q}”.` : "No accounts yet."}</EmptyRow>}
+        </ul>
+      </div>
       {users.length === LIMIT && <p className="mt-3 text-xs text-muted">Showing the newest {LIMIT}. Search to find someone else.</p>}
     </AdminPage>
   );

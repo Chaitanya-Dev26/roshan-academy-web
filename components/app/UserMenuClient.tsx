@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { icons } from "./icons";
 
-type Props = { name: string; email: string; image: string | null; isAdmin: boolean };
+type Props = { variant: "sidebar" | "compact"; name: string; email: string; image: string | null; isAdmin: boolean };
 
 function initials(name: string) {
   return name
@@ -16,7 +17,7 @@ function initials(name: string) {
     .join("");
 }
 
-export default function UserMenuClient({ name, email, image, isAdmin }: Props) {
+export default function UserMenuClient({ variant, name, email, image, isAdmin }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -43,7 +44,19 @@ export default function UserMenuClient({ name, email, image, isAdmin }: Props) {
     router.refresh();
   }
 
-  const item = "block w-full rounded-lg px-3 py-2 text-left text-sm text-fg/80 transition-colors hover:bg-white/[0.06] hover:text-fg";
+  const item = "flex w-full items-center gap-2.5 rounded px-2.5 py-1.5 text-left text-[13px] text-fg/80 transition-colors hover:bg-surface-2 hover:text-fg";
+  const close = () => setOpen(false);
+
+  const avatar = (
+    <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full border border-line-strong bg-surface-2 text-[11px] font-medium text-fg/80">
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element -- avatar from Google; tiny, no optimisation needed
+        <img src={image} alt="" className="size-full object-cover" referrerPolicy="no-referrer" />
+      ) : (
+        initials(name) || "?"
+      )}
+    </span>
+  );
 
   return (
     <div ref={root} className="relative">
@@ -53,40 +66,48 @@ export default function UserMenuClient({ name, email, image, isAdmin }: Props) {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Account menu"
-        className="grid size-9 place-items-center overflow-hidden rounded-full border border-line bg-white/[0.04] font-mono text-xs text-fg/80 transition-colors hover:border-fg/30"
+        className={
+          variant === "sidebar"
+            ? "flex w-full items-center gap-2.5 rounded-md p-1.5 text-left transition-colors hover:bg-surface-2"
+            : "rounded-full transition-opacity hover:opacity-80"
+        }
       >
-        {image ? (
-          // eslint-disable-next-line @next/next/no-img-element -- avatar from Google; tiny, no optimisation needed
-          <img src={image} alt="" className="size-full object-cover" referrerPolicy="no-referrer" />
-        ) : (
-          initials(name) || "?"
+        {avatar}
+        {variant === "sidebar" && (
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13px] font-medium">{name}</span>
+            <span className="block truncate text-xs text-muted">{email}</span>
+          </span>
         )}
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 mt-2 w-64 rounded-xl border border-line bg-tile p-2 shadow-2xl shadow-black/50">
-          <div className="border-b border-line px-3 pb-3 pt-2">
-            <p className="truncate text-sm font-medium">{name}</p>
-            <p className="truncate text-xs text-muted">{email}</p>
-          </div>
-          <div className="pt-2">
-            <Link href="/dashboard" role="menuitem" className={item} onClick={() => setOpen(false)}>
-              Dashboard
+        <div
+          role="menu"
+          className={`absolute z-50 w-60 rounded-lg border border-line-strong bg-surface-2 p-1.5 shadow-xl shadow-black/40 ${
+            variant === "sidebar" ? "bottom-full left-0 mb-2" : "right-0 top-full mt-2"
+          }`}
+        >
+          {variant === "compact" && (
+            <div className="mb-1.5 border-b border-line px-2.5 pb-2.5 pt-1.5">
+              <p className="truncate text-[13px] font-medium">{name}</p>
+              <p className="truncate text-xs text-muted">{email}</p>
+            </div>
+          )}
+          <Link href="/account" role="menuitem" className={item} onClick={close}>
+            <icons.account /> Account
+          </Link>
+          <Link href="/billing" role="menuitem" className={item} onClick={close}>
+            <icons.billing /> Billing
+          </Link>
+          {isAdmin && (
+            <Link href="/admin" role="menuitem" className={item} onClick={close}>
+              <icons.admin /> Admin panel
             </Link>
-            <Link href="/account" role="menuitem" className={item} onClick={() => setOpen(false)}>
-              Account
-            </Link>
-            <Link href="/billing" role="menuitem" className={item} onClick={() => setOpen(false)}>
-              Billing
-            </Link>
-            {isAdmin && (
-              <Link href="/admin" role="menuitem" className={item} onClick={() => setOpen(false)}>
-                Admin panel
-              </Link>
-            )}
-            <button type="button" role="menuitem" onClick={signOut} disabled={signingOut} className={`${item} text-[#ff8a9c] hover:text-[#ffb0bd]`}>
-              {signingOut ? "Signing out…" : "Sign out"}
-            </button>
-          </div>
+          )}
+          <div className="my-1.5 h-px bg-line" />
+          <button type="button" role="menuitem" onClick={signOut} disabled={signingOut} className={item}>
+            <icons.logout /> {signingOut ? "Signing out…" : "Sign out"}
+          </button>
         </div>
       )}
     </div>

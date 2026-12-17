@@ -5,7 +5,9 @@ import { requireUser } from "@/lib/session";
 import { getCourse } from "@/lib/course";
 import { tierLabels } from "@/lib/course-meta";
 import { tierRank } from "@/lib/access-rules";
-import { LearnSkeleton, LessonRow, LockIcon, ProgressBar, planSummary } from "@/components/learn/LearnUI";
+import { LearnSkeleton, LessonRow, LockIcon, ProgressBar, lessonNumber, planSummary } from "@/components/learn/LearnUI";
+import { PageHeader, pageClass } from "@/components/admin/AdminUI";
+import { textLink } from "@/components/ui/styles";
 
 export const metadata: Metadata = { title: "Course" };
 
@@ -24,57 +26,54 @@ async function CourseOutline() {
   const done = lessons.filter((l) => l.completed).length;
 
   return (
-    <div className="mx-auto max-w-[1000px] px-5 py-12 md:px-10 md:py-16">
-      <h1 className="text-[clamp(2rem,4vw,3rem)] font-semibold leading-tight tracking-[-0.04em]">
-        The <span className="font-serif font-normal italic">course.</span>
-      </h1>
-      <p className="mt-3 text-fg/60">
-        {plan.title}. {lessons.length > 0 && `${done} of ${lessons.length} lessons completed.`}
-      </p>
+    <div className={pageClass}>
+      <PageHeader title="Course" subtitle={`${plan.title}${lessons.length > 0 ? ` · ${done} of ${lessons.length} lessons completed` : ""}`} />
 
-      {modules.length === 0 && (
-        <p className="mt-10 rounded-2xl border border-line px-6 py-12 text-center text-sm text-muted">The first lessons are on their way. Check back soon.</p>
-      )}
+      {modules.length === 0 && <p className="mt-8 rounded-lg border border-line bg-surface px-6 py-12 text-center text-sm text-muted">The first lessons are on their way. Check back soon.</p>}
 
-      <div className="mt-10 space-y-6">
+      <div className="mt-8 space-y-5">
         {modules.map((m, mi) => {
           const locked = !access.tier || tierRank(access.tier) < tierRank(m.minTier);
           const mDone = m.lessons.filter((l) => l.completed).length;
           return (
-            <section key={m.id} id={m.slug} aria-labelledby={`m-${m.id}`} className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-white/[0.015]">
-              <div className="px-5 pb-4 pt-5">
-                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">Module {String(mi + 1).padStart(2, "0")}</p>
-                <h2 id={`m-${m.id}`} className="mt-2 text-xl font-medium">
-                  {m.title}
-                  {!m.published && <span className="ml-2 align-middle font-mono text-[10px] uppercase tracking-[0.15em] text-muted">Draft</span>}
-                </h2>
-                {m.description && <p className="mt-1.5 text-sm leading-relaxed text-fg/60">{m.description}</p>}
-                <div className="mt-4 flex items-center gap-4">
+            <section key={m.id} id={m.slug} aria-labelledby={`m-${m.id}`} className="scroll-mt-20 overflow-hidden rounded-lg border border-line bg-surface">
+              <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-5 py-4">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] text-muted">
+                    Module {mi + 1}
+                    {!m.published && " · Draft"}
+                  </p>
+                  <h2 id={`m-${m.id}`} className="mt-1 text-base font-medium">
+                    {m.title}
+                  </h2>
+                  {m.description && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-fg/60">{m.description}</p>}
+                </div>
+                <div className="flex w-full items-center gap-3 sm:w-48">
                   <div className="flex-1">
                     <ProgressBar value={m.lessons.length ? mDone / m.lessons.length : 0} label={`${m.title} progress`} />
                   </div>
-                  <span className="shrink-0 text-xs text-muted">
+                  <span className="font-mono text-xs tabular-nums text-muted">
                     {mDone}/{m.lessons.length}
                   </span>
                 </div>
-                {locked && user.role !== "admin" && (
-                  <p className="mt-4 flex items-center gap-2 text-sm text-fg/60">
-                    <LockIcon />
-                    Included in the {tierLabels[m.minTier]} plan{m.minTier !== "mentorship" && " and above"}.
-                    <Link href="/billing" className="text-accent-soft underline-offset-4 hover:underline">
-                      See plans
-                    </Link>
-                  </p>
-                )}
               </div>
+              {locked && user.role !== "admin" && (
+                <p className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-2.5 text-[13px] text-fg/60">
+                  <LockIcon />
+                  Included in the {tierLabels[m.minTier]} plan{m.minTier !== "mentorship" && " and above"}.
+                  <Link href="/billing" className={textLink}>
+                    See plans
+                  </Link>
+                </p>
+              )}
               {m.lessons.length > 0 ? (
-                <ol className="border-t border-line">
+                <ol className="divide-y divide-line border-t border-line">
                   {m.lessons.map((l, i) => (
-                    <LessonRow key={l.id} lesson={l} index={i} />
+                    <LessonRow key={l.id} lesson={l} number={lessonNumber(mi, i)} />
                   ))}
                 </ol>
               ) : (
-                <p className="border-t border-line px-5 py-5 text-sm text-muted">Lessons coming soon.</p>
+                <p className="border-t border-line px-5 py-4 text-sm text-muted">Lessons coming soon.</p>
               )}
             </section>
           );

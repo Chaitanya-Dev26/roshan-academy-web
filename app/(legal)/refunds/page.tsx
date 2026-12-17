@@ -16,7 +16,7 @@ export default function RefundsPage() {
           heading: "Cancelling your plan",
           body: [
             <>
-              Cancel from the <Link href="/billing" className="text-accent-soft underline-offset-4 hover:underline">Billing</Link> page whenever you like. The
+              Cancel from the <Link href="/billing" className="text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-fg">Billing</Link> page whenever you like. The
               cancellation takes effect at the end of your current billing period: you keep full access until then, and no further payments are taken.
             </>,
           ],
@@ -45,7 +45,7 @@ export default function RefundsPage() {
           heading: "Contact",
           body: [
             <>
-              Email <a href={`mailto:${business.email}`} className="text-accent-soft underline-offset-4 hover:underline">{business.email}</a> with the email address
+              Email <a href={`mailto:${business.email}`} className="text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-fg">{business.email}</a> with the email address
               on your account and the payment date. We reply within 2 working days.
             </>,
           ],

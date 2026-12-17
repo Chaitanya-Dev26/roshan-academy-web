@@ -114,7 +114,7 @@ export default function Journey() {
             body.setAttribute("fill", `rgba(47,91,255,${(0.25 + 0.75 * blue).toFixed(3)})`);
             body.setAttribute("stroke", `rgba(120,150,255,${blue.toFixed(3)})`);
           } else {
-            body.setAttribute("fill", up ? "rgba(7,8,11,1)" : "rgba(107,111,118,0.55)");
+            body.setAttribute("fill", up ? "rgba(12,13,17,1)" : "rgba(107,111,118,0.55)");
             body.setAttribute("stroke", up ? "rgba(244,244,245,0.75)" : "rgba(107,111,118,0.9)");
           }
         }
@@ -178,9 +178,7 @@ export default function Journey() {
       <div className="mx-auto grid h-full max-w-[1600px] grid-rows-[auto_auto] content-center gap-8 px-5 py-20 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:grid-rows-1 md:items-center md:gap-16 md:px-10">
         {/* Steps */}
         <div className="order-2 md:order-1">
-          <h2 className="mb-6 font-mono text-[11px] font-normal uppercase tracking-[0.25em] text-muted md:mb-10">
-            ( {journey.label} )
-          </h2>
+          <h2 className="mb-6 text-sm font-normal text-muted md:mb-10">{journey.label}</h2>
           <ol>
             {journey.steps.map((s, i) => (
               <li
@@ -190,11 +188,12 @@ export default function Journey() {
                 }`}
               >
                 <div className="flex gap-5">
-                  <span className="pt-2 font-mono text-xs text-accent-soft">{s.n}</span>
+                  <span className={`pt-2.5 font-mono text-sm tabular-nums transition-colors duration-500 ${active === i ? "text-accent-soft" : "text-muted"}`}>
+                    {Number(s.n)}
+                  </span>
                   <div>
-                    <h3 className="text-[clamp(1.9rem,3.6vw,3.4rem)] font-semibold leading-[1] tracking-[-0.035em]">
-                      {s.heading.pre}{" "}
-                      <span className="font-serif font-normal italic tracking-[-0.01em]">{s.heading.accent}</span>
+                    <h3 className="text-[clamp(1.9rem,3.6vw,3.4rem)] font-semibold leading-[1] tracking-[-0.045em]">
+                      {s.heading.strong} <span className="text-fg/40">{s.heading.soft}</span>
                     </h3>
                     <p
                       className={`max-w-md overflow-hidden text-[15px] leading-relaxed text-fg/60 transition-all duration-500 motion-reduce:mt-3 motion-reduce:max-h-40 ${
@@ -211,10 +210,10 @@ export default function Journey() {
         </div>
 
         {/* Chart panel */}
-        <div data-glow className="order-1 rounded-2xl border border-line bg-white/[0.015] p-4 md:order-2 md:p-6">
-          <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-muted md:text-[11px]">
+        <div data-glow className="order-1 rounded-lg border border-line bg-surface p-4 md:order-2 md:p-6">
+          <div className="flex items-center justify-between text-xs text-muted md:text-[13px]">
             <span>{journey.chartLabel}</span>
-            <span className="text-fg/80">
+            <span className="font-mono tabular-nums text-fg/85">
               ₹<span ref={price}>24,318.45</span>
             </span>
           </div>
@@ -237,8 +236,8 @@ export default function Journey() {
             {/* Resistance */}
             <g ref={resist} style={{ opacity: 0 }}>
               <line x1={0} x2={W} y1={0} y2={0} stroke="rgba(244,244,245,0.35)" strokeDasharray="6 8" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-              <text x={8} y={-8} fill="rgba(244,244,245,0.5)" fontSize={15} fontFamily="var(--font-jetbrains)" letterSpacing="0.1em">
-                RESISTANCE
+              <text x={8} y={-8} fill="rgba(244,244,245,0.5)" fontSize={15} fontFamily="var(--font-inter-tight)">
+                Resistance
               </text>
             </g>
 
@@ -283,7 +282,7 @@ export default function Journey() {
                     width={BODY_W}
                     height={Math.max(1.5, bot - top)}
                     rx={2}
-                    fill="rgba(7,8,11,1)"
+                    fill="rgba(12,13,17,1)"
                     stroke="rgba(244,244,245,0.75)"
                     strokeWidth={1.5}
                   />
@@ -299,10 +298,10 @@ export default function Journey() {
                 textAnchor="end"
                 fill="#7d97ff"
                 fontSize={15}
-                fontFamily="var(--font-jetbrains)"
-                letterSpacing="0.1em"
+                fontWeight={500}
+                fontFamily="var(--font-inter-tight)"
               >
-                BREAKOUT ↗
+                Breakout
               </text>
             </g>
           </svg>

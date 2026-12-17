@@ -7,7 +7,7 @@ import { giantWord } from "@/lib/content";
 
 gsap.registerPlugin(ScrollTrigger);
 
-/** Full-width word whose gradient sweeps across it as you scroll (InvestUp "empower"). */
+/** Full-width word whose gradient sweeps across it as you scroll. */
 export default function GiantWord() {
   const root = useRef<HTMLElement>(null);
   const grad = useRef<SVGLinearGradientElement>(null);
@@ -38,7 +38,7 @@ export default function GiantWord() {
   }, []);
 
   return (
-    <section ref={root} aria-label={giantWord.word} className="overflow-hidden px-5 py-24 md:px-10 md:py-36">
+    <section ref={root} aria-label={giantWord.word} className="overflow-hidden px-5 pb-4 pt-24 md:px-10 md:pt-36">
       <svg viewBox="0 0 1000 150" className="block h-auto w-full" aria-hidden>
         <defs>
           <linearGradient ref={grad} id="giant-grad" gradientUnits="userSpaceOnUse" x1="-1000" y1="0" x2="0" y2="0">
@@ -63,11 +63,14 @@ export default function GiantWord() {
           {giantWord.word}
         </text>
       </svg>
-      <div className="mt-8 flex flex-wrap justify-between gap-4 font-mono text-[11px] uppercase tracking-[0.25em] text-muted">
-        {giantWord.tags.map((t) => (
-          <span key={t}>( {t} )</span>
+      <ul className="mt-8 grid grid-cols-2 border-t border-line text-sm text-fg/60 md:grid-cols-4">
+        {giantWord.tags.map((t, i) => (
+          <li key={t} className="flex items-baseline gap-3 pt-4 max-md:pb-2">
+            <span className="font-mono text-xs tabular-nums text-muted">{i + 1}</span>
+            {t}
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }

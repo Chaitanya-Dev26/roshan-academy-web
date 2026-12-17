@@ -64,7 +64,7 @@ test("visitor: pricing button → sign up → verify → back to checkout", asyn
   // Clicking the emailed link is replaced by marking the address verified in the local database
   await markEmailVerified(student.email);
   await logIn(page, student.email, student.password, "/checkout/pro-monthly");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pro monthly.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pro plan · Monthly");
   await expect(page.getByText("₹2,499")).toBeVisible();
 });
 

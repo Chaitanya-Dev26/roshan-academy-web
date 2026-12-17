@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { safeNext } from "@/lib/safe-next";
 import { Field, Notice, SubmitButton } from "./fields";
+import { buttonClass } from "@/components/ui/styles";
 
 const COOLDOWN = 30;
 
@@ -36,7 +37,7 @@ export default function VerifyEmail() {
         <Notice tone="success">Your email is verified and you&apos;re signed in.</Notice>
         <Link
           href={next}
-          className="flex w-full items-center justify-center rounded-full bg-accent px-6 py-3.5 text-[15px] font-medium text-white transition-colors hover:bg-accent-soft"
+          className={`${buttonClass("primary", "lg")} w-full`}
         >
           Continue ↗
         </Link>
@@ -74,7 +75,7 @@ export default function VerifyEmail() {
 
   return (
     <div className="space-y-6">
-      {error ? <Notice>{intro}</Notice> : <p className="text-[15px] leading-relaxed text-fg/70">{intro}</p>}
+      {error ? <Notice>{intro}</Notice> : <p className="text-sm leading-relaxed text-fg/70">{intro}</p>}
       {sent && <Notice tone="success">New link sent. It expires in 1 hour.</Notice>}
       {message && <Notice>{message}</Notice>}
       <form onSubmit={resend} className="space-y-5">

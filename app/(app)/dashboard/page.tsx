@@ -3,40 +3,32 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/session";
 import { getCourse } from "@/lib/course";
-import { formatDuration } from "@/lib/course-meta";
-import { ProgressBar, planSummary } from "@/components/learn/LearnUI";
+import { desc } from "drizzle-orm";
+import { db } from "@/db";
+import { announcement } from "@/db/schema";
+import { dateFmt, formatDuration } from "@/lib/course-meta";
+import { lessonNumber, ProgressBar, planSummary } from "@/components/learn/LearnUI";
+import { Card, PageHeader, pageClass } from "@/components/admin/AdminUI";
+import { buttonClass, textLink } from "@/components/ui/styles";
 
 export const metadata: Metadata = { title: "Dashboard" };
-
-const button = "mt-6 inline-flex w-fit rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-soft";
-
-function Card({ label, title, children }: { label: string; title: string; children: React.ReactNode }) {
-  return (
-    <section data-glow className="flex flex-col rounded-2xl border border-line bg-white/[0.015] p-6">
-      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">{label}</p>
-      <h2 className="mt-4 text-xl font-medium">{title}</h2>
-      <div className="mt-2 flex flex-1 flex-col text-sm leading-relaxed text-fg/60">{children}</div>
-    </section>
-  );
-}
 
 function DashboardSkeleton() {
   return (
     <div aria-hidden>
-      <div className="h-14 w-72 max-w-full rounded-lg bg-white/[0.05]" />
-      <div className="mt-4 h-4 w-56 rounded bg-white/[0.04]" />
-      <div className="mt-12 grid gap-4 md:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-52 rounded-2xl border border-line bg-white/[0.015]" />
-        ))}
+      <div className="border-b border-line pb-6">
+        <div className="h-7 w-64 max-w-full rounded-md bg-surface-2" />
+        <div className="mt-3 h-4 w-48 rounded bg-surface" />
       </div>
+      <div className="mt-8 h-36 rounded-lg border border-line bg-surface" />
+      <div className="mt-6 h-64 rounded-lg border border-line bg-surface" />
     </div>
   );
 }
 
 export default function DashboardPage() {
   return (
-    <div className="mx-auto max-w-[1400px] px-5 py-12 md:px-10 md:py-16">
+    <div className={pageClass}>
       <Suspense fallback={<DashboardSkeleton />}>
         <Dashboard />
       </Suspense>
@@ -46,7 +38,10 @@ export default function DashboardPage() {
 
 async function Dashboard() {
   const user = await requireUser("/dashboard");
-  const { access, modules, lessons } = await getCourse(user.id, user.role === "admin");
+  const [{ access, modules, lessons }, news] = await Promise.all([
+    getCourse(user.id, user.role === "admin"),
+    db.select().from(announcement).orderBy(desc(announcement.createdAt)).limit(3),
+  ]);
   const first = user.name.split(/\s+/)[0] || user.name;
   const plan = planSummary(access);
 
@@ -57,68 +52,116 @@ async function Dashboard() {
     watchable.find((l) => !l.completed);
   const done = lessons.filter((l) => l.completed).length;
 
+  const moduleIndex = resume ? modules.findIndex((m) => m.id === resume.moduleId) : -1;
+  const resumeNumber = resume && moduleIndex >= 0 ? lessonNumber(moduleIndex, modules[moduleIndex]!.lessons.findIndex((l) => l.id === resume.id)) : null;
+  const started = resume ? resume.positionSec > 0 && !!resume.durationSec : false;
+
   return (
     <>
-      <h1 className="text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[1] tracking-[-0.04em]">
-        Welcome, <span className="font-serif font-normal italic tracking-[-0.01em]">{first}.</span>
-      </h1>
-      <p className="mt-3 text-[15px] text-fg/60">Signed in as {user.email}</p>
-
-      <div className="mt-12 grid gap-4 md:grid-cols-3">
-        <Card label="Your plan" title={plan.title}>
-          <p>{access.tier ? plan.detail : "Choose a plan to unlock the full course library."}</p>
-          {!access.tier && (
-            <Link href="/billing" className={button}>
-              See plans ↗
-            </Link>
-          )}
-        </Card>
-
-        <Card label="Continue watching" title={resume ? resume.title : lessons.length ? "All caught up" : "Nothing yet"}>
-          {resume ? (
-            <>
-              <p>
-                {resume.moduleTitle}
-                {resume.positionSec > 0 && resume.durationSec ? ` · ${formatDuration(resume.positionSec)} of ${formatDuration(resume.durationSec)}` : ""}
-              </p>
-              {resume.positionSec > 0 && resume.durationSec ? (
-                <div className="mt-4">
-                  <ProgressBar value={resume.positionSec / resume.durationSec} label="Lesson progress" />
-                </div>
-              ) : null}
-              <Link href={resume.href} className={button}>
-                {resume.positionSec > 0 ? "Resume" : "Start lesson"}
+      <PageHeader
+        title={`Welcome back, ${first}`}
+        subtitle={
+          <>
+            {plan.title} · {access.tier ? plan.detail : "Free-preview lessons only."}{" "}
+            {!access.tier && (
+              <Link href="/billing" className={textLink}>
+                See plans
               </Link>
-            </>
-          ) : (
-            <p>{lessons.length ? "You've finished every lesson you have access to." : "Lessons you start will show up here so you can pick up where you left off."}</p>
-          )}
-        </Card>
+            )}
+          </>
+        }
+      />
 
-        <Card label="Progress" title={`${done} of ${lessons.length} lessons completed`}>
+      {/* One clear next step */}
+      <section aria-labelledby="resume-h" className="mt-8 rounded-lg border border-line bg-surface p-5 md:p-6">
+        <p className="text-[13px] text-muted">{resume ? (started ? "Continue where you left off" : "Up next") : "Your course"}</p>
+        {resume ? (
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-5">
+            <div className="min-w-0 flex-1">
+              <h2 id="resume-h" className="text-lg font-medium">
+                {resumeNumber && <span className="mr-2.5 font-mono text-sm font-normal tabular-nums text-muted">{resumeNumber}</span>}
+                {resume.title}
+              </h2>
+              <p className="mt-1 text-sm text-fg/60">
+                {resume.moduleTitle}
+                {started ? ` · ${formatDuration(resume.durationSec! - resume.positionSec)} left` : resume.durationSec ? ` · ${formatDuration(resume.durationSec)}` : ""}
+              </p>
+              {started && (
+                <div className="mt-4 max-w-md">
+                  <ProgressBar value={resume.positionSec / resume.durationSec!} label="Lesson progress" />
+                </div>
+              )}
+            </div>
+            <Link href={resume.href} className={buttonClass("primary", "lg")}>
+              {started ? "Resume" : "Start lesson"}
+            </Link>
+          </div>
+        ) : (
+          <>
+            <h2 id="resume-h" className="mt-3 text-lg font-medium">
+              {lessons.length ? "All caught up" : "Nothing yet"}
+            </h2>
+            <p className="mt-1 text-sm text-fg/60">
+              {lessons.length ? "You've finished every lesson you have access to." : "Lessons you start will show up here so you can pick up where you left off."}
+            </p>
+          </>
+        )}
+      </section>
+
+      {news.length > 0 && (
+        <div className="mt-6">
+          <Card title="Announcements" flush>
+            <ul className="divide-y divide-line">
+              {news.map((a) => (
+                <li key={a.id} className="px-5 py-3.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <p className="text-sm font-medium">{a.title}</p>
+                    <time dateTime={a.createdAt.toISOString()} className="text-xs text-muted">
+                      {dateFmt.format(a.createdAt)}
+                    </time>
+                  </div>
+                  {a.body && <p className="mt-1 whitespace-pre-line text-[13px] leading-relaxed text-fg/65">{a.body}</p>}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      )}
+
+      <div className="mt-6">
+        <Card
+          title="Progress"
+          description={`${done} of ${lessons.length} lessons completed`}
+          actions={
+            <Link href="/learn" className={buttonClass("ghost", "sm")}>
+              Open course
+            </Link>
+          }
+          flush
+        >
           {modules.length ? (
-            <ul className="mt-3 space-y-3.5">
-              {modules.map((m) => {
+            <ol className="divide-y divide-line">
+              {modules.map((m, i) => {
                 const d = m.lessons.filter((l) => l.completed).length;
                 return (
                   <li key={m.id}>
-                    <div className="mb-1.5 flex justify-between gap-3 text-xs">
-                      <span className="truncate text-fg/75">{m.title}</span>
-                      <span className="shrink-0 text-muted">
+                    <Link href={`/learn#${m.slug}`} className="grid grid-cols-[1.25rem_1fr_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 transition-colors hover:bg-surface-2/60 sm:grid-cols-[1.25rem_1fr_10rem_3rem]">
+                      <span className="font-mono text-xs tabular-nums text-muted">{i + 1}</span>
+                      <span className="truncate text-sm">{m.title}</span>
+                      <span className="col-span-2 col-start-2 row-start-2 sm:col-span-1 sm:col-start-3 sm:row-start-1">
+                        <ProgressBar value={m.lessons.length ? d / m.lessons.length : 0} label={`${m.title} progress`} />
+                      </span>
+                      <span className="text-right font-mono text-xs tabular-nums text-muted sm:col-start-4">
                         {d}/{m.lessons.length}
                       </span>
-                    </div>
-                    <ProgressBar value={m.lessons.length ? d / m.lessons.length : 0} label={`${m.title} progress`} />
+                    </Link>
                   </li>
                 );
               })}
-            </ul>
+            </ol>
           ) : (
-            <p>Track your progress through each module as you learn.</p>
+            <p className="px-5 py-8 text-center text-sm text-muted">The first lessons are on their way. Check back soon.</p>
           )}
-          <Link href="/learn" className="mt-6 text-sm text-accent-soft underline-offset-4 hover:underline">
-            Open the course →
-          </Link>
         </Card>
       </div>
     </>

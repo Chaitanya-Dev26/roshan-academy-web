@@ -43,9 +43,9 @@ export default function TermsPage() {
           heading: "Cancelling",
           body: [
             <>
-              You can cancel any time from the <Link href="/billing" className="text-accent-soft underline-offset-4 hover:underline">Billing</Link> page. You keep
+              You can cancel any time from the <Link href="/billing" className="text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-fg">Billing</Link> page. You keep
               access until the end of the period you&apos;ve paid for, and you won&apos;t be charged again. Refunds are covered in our{" "}
-              <Link href="/refunds" className="text-accent-soft underline-offset-4 hover:underline">Refund policy</Link>.
+              <Link href="/refunds" className="text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-fg">Refund policy</Link>.
             </>,
           ],
         },
@@ -71,8 +71,8 @@ export default function TermsPage() {
           heading: "Contact",
           body: [
             <>
-              Questions? Email <a href={`mailto:${business.email}`} className="text-accent-soft underline-offset-4 hover:underline">{business.email}</a> or see the{" "}
-              <Link href="/contact" className="text-accent-soft underline-offset-4 hover:underline">Contact page</Link>.
+              Questions? Email <a href={`mailto:${business.email}`} className="text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-fg">{business.email}</a> or see the{" "}
+              <Link href="/contact" className="text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-fg">Contact page</Link>.
             </>,
           ],
         },

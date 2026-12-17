@@ -27,7 +27,7 @@ export function CheckIcon({ className = "size-3.5" }: { className?: string }) {
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
-    <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-1 overflow-hidden rounded-full bg-white/[0.06]">
+    <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-1 overflow-hidden rounded-full bg-surface-2">
       <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
     </div>
   );
@@ -53,28 +53,33 @@ function lessonMeta(l: CourseLesson) {
     .join(" · ");
 }
 
-/** One lesson in a list: number / check / lock, title, length */
-export function LessonRow({ lesson, index, current = false }: { lesson: CourseLesson; index: number; current?: boolean }) {
+/** "2.3": module 2, lesson 3 */
+export const lessonNumber = (moduleIndex: number, lessonIndex: number) => `${moduleIndex + 1}.${lessonIndex + 1}`;
+
+/** One lesson in a list: status, "2.3", title, length */
+export function LessonRow({ lesson, number, current = false, compact = false }: { lesson: CourseLesson; number: string; current?: boolean; /** Length under the title (narrow sidebars) */ compact?: boolean }) {
   const meta = lessonMeta(lesson);
   return (
     <li>
       <Link
         href={lesson.href}
         aria-current={current ? "page" : undefined}
-        className={`flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-white/[0.03] ${current ? "bg-white/[0.05]" : ""}`}
+        className={`flex items-center gap-3.5 px-4 py-3 transition-colors hover:bg-surface-2/60 ${current ? "bg-surface-2" : ""}`}
       >
         <span
-          className={`flex size-7 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] ${
-            lesson.completed ? "border-up/40 text-up" : lesson.access === "locked" ? "border-line text-muted" : "border-line text-fg/70"
+          className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${
+            lesson.completed ? "border-up/50 bg-up/10 text-up" : lesson.access === "locked" ? "border-transparent text-muted" : "border-line-strong text-transparent"
           }`}
         >
-          {lesson.completed ? <CheckIcon /> : lesson.access === "locked" ? <LockIcon className="size-3" /> : String(index + 1).padStart(2, "0")}
+          {lesson.completed ? <CheckIcon className="size-3" /> : lesson.access === "locked" ? <LockIcon className="size-3.5" /> : null}
           <span className="sr-only">{lesson.completed ? "Completed" : lesson.access === "locked" ? "Locked" : ""}</span>
         </span>
+        <span className="w-8 shrink-0 font-mono text-xs tabular-nums text-muted">{number}</span>
         <span className="min-w-0 flex-1">
-          <span className={`block truncate text-[15px] ${lesson.access === "locked" ? "text-fg/55" : ""} ${current ? "font-medium" : ""}`}>{lesson.title}</span>
-          {meta && <span className="mt-0.5 block text-xs text-muted">{meta}</span>}
+          <span className={`block truncate text-sm ${lesson.access === "locked" ? "text-fg/55" : ""} ${current ? "font-medium" : ""}`}>{lesson.title}</span>
+          {meta && <span className={`mt-0.5 block text-xs text-muted ${compact ? "" : "sm:hidden"}`}>{meta}</span>}
         </span>
+        {meta && !compact && <span className="hidden shrink-0 text-xs text-muted sm:block">{meta}</span>}
       </Link>
     </li>
   );
@@ -82,11 +87,11 @@ export function LessonRow({ lesson, index, current = false }: { lesson: CourseLe
 
 export function LearnSkeleton() {
   return (
-    <div className="mx-auto max-w-[1400px] px-5 py-12 md:px-10 md:py-16" aria-hidden>
-      <div className="h-12 w-72 max-w-full rounded-lg bg-white/[0.05]" />
-      <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_360px]">
-        <div className="aspect-video rounded-2xl border border-line bg-white/[0.015]" />
-        <div className="h-80 rounded-2xl border border-line bg-white/[0.015]" />
+    <div className="mx-auto w-full max-w-[1160px] px-5 py-8 md:px-8 lg:py-10" aria-hidden>
+      <div className="h-7 w-56 max-w-full rounded-md bg-surface-2" />
+      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="aspect-video rounded-lg border border-line bg-surface" />
+        <div className="h-80 rounded-lg border border-line bg-surface" />
       </div>
     </div>
   );

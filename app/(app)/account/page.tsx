@@ -7,7 +7,8 @@ import { account, session } from "@/db/schema";
 import { getSession, requireUser } from "@/lib/session";
 import { dateFmt } from "@/lib/course-meta";
 import { MAX_DEVICES } from "@/lib/device-limit";
-import { Card, PageSkeleton } from "@/components/admin/AdminUI";
+import { Card, List, PageHeader, PageSkeleton, pageClass, StatusDot } from "@/components/admin/AdminUI";
+import { textLink } from "@/components/ui/styles";
 import { ActionButton } from "@/components/admin/ContentForms";
 import { NameForm, PasswordForm } from "@/components/account/AccountForms";
 import { changePassword, revokeDevice, revokeOtherDevices, updateName } from "./actions";
@@ -52,19 +53,21 @@ async function Account() {
   const others = devices.filter((d) => d.id !== current?.session.id);
 
   return (
-    <div className="mx-auto max-w-[1400px] px-5 py-12 md:px-10 md:py-16">
-      <h1 className="text-[clamp(2rem,4vw,3rem)] font-semibold leading-tight tracking-[-0.04em]">
-        Your <span className="font-serif font-normal italic">account.</span>
-      </h1>
-      <p className="mt-3 text-fg/60">
-        Plan and payments are on the{" "}
-        <Link href="/billing" className="text-accent-soft underline-offset-4 hover:underline">
-          Billing
-        </Link>{" "}
-        page.
-      </p>
+    <div className={pageClass}>
+      <PageHeader
+        title="Account"
+        subtitle={
+          <>
+            Plan and payments are on the{" "}
+            <Link href="/billing" className={textLink}>
+              Billing
+            </Link>{" "}
+            page.
+          </>
+        }
+      />
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-2">
+      <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <Card title="Profile">
           <NameForm action={updateName} name={user.name} email={user.email} />
         </Card>
@@ -80,13 +83,13 @@ async function Account() {
         </Card>
       </div>
 
-      <section aria-labelledby="devices-h" className="mt-10">
+      <section aria-labelledby="devices-h" className="mt-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 id="devices-h" className="text-lg font-medium">
-              Logged-in devices <span className="text-muted">({devices.length})</span>
+            <h2 id="devices-h" className="text-sm font-medium">
+              Logged-in devices <span className="font-normal text-muted">({devices.length})</span>
             </h2>
-            <p className="mt-1 text-sm text-fg/60">
+            <p className="mt-1 text-[13px] text-fg/60">
               {user.role === "admin"
                 ? "Don't recognise one? Log it out and change your password."
                 : `You can be logged in on up to ${MAX_DEVICES} devices. Logging in on another one logs out the one used longest ago.`}
@@ -98,17 +101,17 @@ async function Account() {
             </ActionButton>
           )}
         </div>
-        <ul className="mt-4 overflow-hidden rounded-2xl border border-line">
+        <List className="mt-3">
           {devices.map((d) => {
             const isCurrent = d.id === current?.session.id;
             return (
-              <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-4 last:border-0">
+              <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
                 <span className="min-w-0 flex-1 basis-full sm:basis-0">
-                  <span className="block font-medium">
+                  <span className="flex items-center gap-3 text-sm font-medium">
                     {deviceName(d.userAgent)}
-                    {isCurrent && <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.15em] text-up">This device</span>}
+                    {isCurrent && <StatusDot tone="up">This device</StatusDot>}
                   </span>
-                  <span className="block text-sm text-fg/60">
+                  <span className="mt-0.5 block text-[13px] text-fg/55">
                     {shownIp(d.ipAddress) ? `${shownIp(d.ipAddress)} · ` : ""}Last active {timeFmt.format(d.updatedAt)} · Logged in {dateFmt.format(d.createdAt)}
                   </span>
                 </span>
@@ -120,7 +123,7 @@ async function Account() {
               </li>
             );
           })}
-        </ul>
+        </List>
         <p className="mt-3 text-xs text-muted">A logged-out device may stay signed in for up to 5 minutes.</p>
       </section>
     </div>

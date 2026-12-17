@@ -6,6 +6,7 @@ import type { Upload } from "tus-js-client";
 import { checkVideoStatus, finishUpload, removeVideo, startUpload } from "@/app/(admin)/admin/content/actions";
 import { Notice } from "@/components/auth/fields";
 import { formatDuration, videoStatusLabels, type VideoStatus } from "@/lib/course-meta";
+import { StatusDot } from "./AdminUI";
 import { Button } from "./controls";
 
 type Props = {
@@ -158,7 +159,7 @@ export default function VideoUploader({ lessonId, enabled, status, encodeProgres
       {live.status === "ready" && thumbnailUrl && (
         // Thumbnail from Bunny's CDN (plain img: external host, small admin-only image)
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={thumbnailUrl} alt="" className="aspect-video w-full max-w-md rounded-xl border border-line object-cover" />
+        <img src={thumbnailUrl} alt="" className="aspect-video w-full max-w-md rounded-md border border-line object-cover" />
       )}
 
       {encoding && (
@@ -223,7 +224,7 @@ function Progress({ label, pct, hint }: { label: string; pct: number; hint?: str
       <div className="flex justify-between text-sm">
         <span role="status">{label}</span>
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.06]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
         <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${value}%` }} />
       </div>
       {hint && <p className="mt-1.5 text-xs text-muted">{hint}</p>}
@@ -232,16 +233,6 @@ function Progress({ label, pct, hint }: { label: string; pct: number; hint?: str
 }
 
 export function StatusBadge({ status }: { status: VideoStatus }) {
-  const tone = {
-    none: "border-line text-muted",
-    uploading: "border-accent/40 text-accent-soft",
-    processing: "border-accent/40 text-accent-soft",
-    ready: "border-up/40 text-up",
-    failed: "border-down/40 text-[#ff8a9c]",
-  }[status];
-  return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.15em] ${tone}`}>
-      {videoStatusLabels[status]}
-    </span>
-  );
+  const tone = ({ none: "muted", uploading: "accent", processing: "accent", ready: "up", failed: "down" } as const)[status];
+  return <StatusDot tone={tone}>{videoStatusLabels[status]}</StatusDot>;
 }

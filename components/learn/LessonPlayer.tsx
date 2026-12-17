@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { playerBus } from "@/lib/player-bus";
 
 /**
  * Bunny Stream player in an iframe, controlled through Bunny's player.js
@@ -13,6 +14,8 @@ type PlayerJs = {
   on(event: "ready" | "play" | "pause" | "ended", cb: () => void): void;
   on(event: "timeupdate", cb: (d: { seconds: number; duration: number }) => void): void;
   off(event: string): void;
+  setCurrentTime(sec: number): void;
+  play(): void;
 };
 declare global {
   interface Window {
@@ -81,6 +84,7 @@ export function LessonPlayer({
     let player: PlayerJs | null = null;
     let current = 0;
     let lastSaved = -1;
+    let unregister = () => {};
 
     const flush = () => {
       if (current > 0 && Math.abs(current - lastSaved) >= 1) {
@@ -100,6 +104,15 @@ export function LessonPlayer({
         if (cancelled || !window.playerjs) return;
         player = new window.playerjs.Player(iframe);
         player.on("ready", () => {
+          // Let notes read the time and jump the video
+          unregister = playerBus.register({
+            time: () => current,
+            seek: (sec) => {
+              player?.setCurrentTime(sec);
+              player?.play();
+              iframe.scrollIntoView({ behavior: "smooth", block: "center" });
+            },
+          });
           player?.on("timeupdate", ({ seconds, duration }) => {
             current = seconds;
             if (duration > 0 && seconds / duration >= COMPLETE_AT) complete();
@@ -115,6 +128,7 @@ export function LessonPlayer({
     window.addEventListener("pagehide", onHide);
     return () => {
       cancelled = true;
+      unregister();
       window.removeEventListener("pagehide", onHide);
       flush();
       for (const e of ["timeupdate", "pause", "ended", "ready"]) player?.off(e);
@@ -122,7 +136,7 @@ export function LessonPlayer({
   }, [lessonId, router]);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-line bg-black">
+    <div className="relative overflow-hidden rounded-lg border border-line bg-black">
       <iframe
         ref={iframeRef}
         src={initialSrc}

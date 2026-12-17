@@ -19,10 +19,10 @@ export default function LessonPreview() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const tween = gsap.fromTo(
       box.current,
-      { scale: 0.84, borderRadius: 40 },
+      { scale: 0.86, borderRadius: 24 },
       {
         scale: 1,
-        borderRadius: 20,
+        borderRadius: 8,
         ease: "none",
         scrollTrigger: { trigger: box.current, start: "top bottom", end: "center 55%", scrub: true },
       },
@@ -56,7 +56,7 @@ export default function LessonPreview() {
         type="button"
         data-glow
         onClick={() => setOpen(true)}
-        className="group relative mt-16 block aspect-[4/5] w-full overflow-hidden rounded-[20px] border border-line bg-white/[0.015] text-left sm:aspect-video md:mt-24"
+        className="group relative mt-16 block aspect-[4/5] w-full overflow-hidden rounded-lg border border-line bg-surface text-left sm:aspect-video md:mt-24"
       >
         <span className="sr-only">Play free lesson: </span>
         <div aria-hidden className="grid-lines absolute inset-0 opacity-70" />
@@ -66,23 +66,21 @@ export default function LessonPreview() {
         />
 
         {/* Play button */}
-        <span className="absolute left-1/2 top-1/2 grid size-24 -translate-x-1/2 -translate-y-1/2 place-items-center md:size-32">
-          <span className="absolute inset-0 animate-ping rounded-full border border-accent/40 [animation-duration:2.4s]" />
-          <span className="relative grid size-full place-items-center rounded-full bg-accent text-white transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-110">
-            <svg viewBox="0 0 24 24" className="ml-1 size-7 md:size-9" fill="currentColor" aria-hidden>
+        <span className="absolute left-1/2 top-1/2 grid size-20 -translate-x-1/2 -translate-y-1/2 place-items-center md:size-24">
+          <span className="absolute inset-0 rounded-full border border-fg/15 transition-transform duration-700 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-[1.35] group-hover:opacity-0" />
+          <span className="relative grid size-full place-items-center rounded-full bg-fg text-bg transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-105">
+            <svg viewBox="0 0 24 24" className="ml-1 size-6 md:size-7" fill="currentColor" aria-hidden>
               <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
             </svg>
           </span>
         </span>
 
-        <span className="absolute left-5 top-5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted md:left-8 md:top-8">
-          Lesson 01 · Price action
-        </span>
+        <span className="absolute left-5 top-5 text-[13px] text-muted md:left-8 md:top-8">Lesson 2.1 · Price action</span>
         <span className="absolute inset-x-5 bottom-5 flex flex-col gap-2 md:inset-x-8 md:bottom-8 md:flex-row md:items-end md:justify-between">
-          <span className="max-w-xl text-[clamp(1.4rem,2.6vw,2.4rem)] font-semibold leading-tight tracking-[-0.03em]">
+          <span className="max-w-xl text-[clamp(1.4rem,2.6vw,2.4rem)] font-semibold leading-tight tracking-[-0.035em]">
             {lesson.title}
           </span>
-          <span className="font-mono text-sm text-fg/60">{lesson.duration}</span>
+          <span className="font-mono text-sm tabular-nums text-fg/60">{lesson.duration}</span>
         </span>
       </button>
 
@@ -97,7 +95,7 @@ export default function LessonPreview() {
           data-lenis-prevent
         >
           <div
-            className="relative aspect-video w-full max-w-6xl overflow-hidden rounded-2xl border border-line bg-black"
+            className="relative aspect-video w-full max-w-6xl overflow-hidden rounded-lg border border-line bg-black"
             onClick={(e) => e.stopPropagation()}
           >
             {lesson.youtubeId ? (
@@ -111,7 +109,7 @@ export default function LessonPreview() {
             ) : (
               <div className="grid-lines absolute inset-0 grid place-items-center p-6 text-center">
                 <div>
-                  <p className="font-serif text-3xl italic md:text-5xl">Coming soon</p>
+                  <p className="text-2xl font-semibold tracking-[-0.03em] md:text-4xl">Coming soon</p>
                   <p className="mt-3 text-sm text-fg/60">The free lesson video will play here.</p>
                 </div>
               </div>
@@ -121,7 +119,7 @@ export default function LessonPreview() {
             ref={closeBtn}
             type="button"
             onClick={() => setOpen(false)}
-            className="absolute right-4 top-4 grid size-11 place-items-center rounded-full border border-line bg-bg text-lg transition-colors hover:border-fg/40 md:right-8 md:top-8"
+            className="absolute right-4 top-4 grid size-10 place-items-center rounded-md border border-line-strong bg-surface text-lg transition-colors hover:bg-surface-2 md:right-8 md:top-8"
             aria-label="Close video"
           >
             ×

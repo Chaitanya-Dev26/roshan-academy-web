@@ -9,7 +9,7 @@ import { courseModule, lesson } from "@/db/schema";
 import { requireAdmin } from "@/lib/session";
 import { formatDuration } from "@/lib/course-meta";
 import { ActionButton, LessonForm, ModuleForm } from "@/components/admin/ContentForms";
-import { AdminPage, Card, PageSkeleton, PublishedBadge } from "@/components/admin/AdminUI";
+import { AdminPage, Card, EmptyRow, List, MoveIcon, OutlineRow, PageSkeleton, PublishedBadge, SectionTitle } from "@/components/admin/AdminUI";
 import { StatusBadge } from "@/components/admin/VideoUploader";
 import { createLesson, deleteModule, moveLesson, setLessonPublished, updateModule } from "../actions";
 
@@ -30,45 +30,54 @@ async function ModuleEditor({ params }: { params: Promise<{ moduleId: string }> 
 
   const [mod] = await db.select().from(courseModule).where(eq(courseModule.id, moduleId)).limit(1);
   if (!mod) notFound();
-  const lessons = await db.select().from(lesson).where(eq(lesson.moduleId, moduleId)).orderBy(asc(lesson.position));
+  const [lessons, order] = await Promise.all([
+    db.select().from(lesson).where(eq(lesson.moduleId, moduleId)).orderBy(asc(lesson.position)),
+    // Where this module sits in the course, for "Module 2" and "2.1" numbering
+    db.select({ id: courseModule.id }).from(courseModule).orderBy(asc(courseModule.position)),
+  ]);
+  const mn = order.findIndex((m) => m.id === mod.id) + 1;
 
   return (
-    <AdminPage title={mod.title} eyebrow="Module" back={{ href: "/admin/content", label: "All modules" }}>
-      <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-8">
+    <AdminPage title={mod.title} eyebrow={`Module ${mn}`} back={{ href: "/admin/content", label: "All modules" }}>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-6">
           <section aria-labelledby="lessons-h">
-            <h2 id="lessons-h" className="text-lg font-medium">
-              Lessons <span className="text-muted">({lessons.length})</span>
-            </h2>
-            <ol className="mt-4 overflow-hidden rounded-2xl border border-line">
+            <SectionTitle id="lessons-h" count={lessons.length}>
+              Lessons
+            </SectionTitle>
+            <List as="ol">
               {lessons.map((l, i) => (
-                <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line px-5 py-4 last:border-0">
-                  <span className="w-6 font-mono text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
-                  <div className="min-w-0 flex-1 basis-[calc(100%-2.5rem)] sm:basis-0">
-                    <Link href={`/admin/content/${mod.id}/${l.id}`} className="font-medium underline-offset-4 hover:text-accent-soft hover:underline">
+                <OutlineRow
+                  key={l.id}
+                  number={`${mn}.${i + 1}`}
+                  title={
+                    <Link href={`/admin/content/${mod.id}/${l.id}`} className="underline-offset-4 hover:underline">
                       {l.title}
                     </Link>
-                    {(l.durationSec || l.isFreePreview) && (
-                      <p className="mt-0.5 text-xs text-muted">
-                        {[l.durationSec ? formatDuration(l.durationSec) : null, l.isFreePreview ? "Free preview" : null].filter(Boolean).join(" · ")}
-                      </p>
-                    )}
-                  </div>
-                  <StatusBadge status={l.videoStatus} />
-                  <PublishedBadge published={l.published} />
-                  <div className="flex gap-1.5">
-                    <ActionButton action={moveLesson.bind(null, l.id, "up")} label={`Move ${l.title} up`}>
-                      ↑
-                    </ActionButton>
-                    <ActionButton action={moveLesson.bind(null, l.id, "down")} label={`Move ${l.title} down`}>
-                      ↓
-                    </ActionButton>
-                    <ActionButton action={setLessonPublished.bind(null, l.id, !l.published)}>{l.published ? "Unpublish" : "Publish"}</ActionButton>
-                  </div>
-                </li>
+                  }
+                  meta={[l.durationSec ? formatDuration(l.durationSec) : null, l.isFreePreview ? "Free preview" : null].filter(Boolean).join(" · ") || undefined}
+                  badgesClass="sm:w-44"
+                  badges={
+                    <>
+                      <StatusBadge status={l.videoStatus} />
+                      <PublishedBadge published={l.published} />
+                    </>
+                  }
+                  actions={
+                    <>
+                      <ActionButton action={moveLesson.bind(null, l.id, "up")} label={`Move ${l.title} up`}>
+                        <MoveIcon dir="up" />
+                      </ActionButton>
+                      <ActionButton action={moveLesson.bind(null, l.id, "down")} label={`Move ${l.title} down`}>
+                        <MoveIcon dir="down" />
+                      </ActionButton>
+                      <ActionButton action={setLessonPublished.bind(null, l.id, !l.published)}>{l.published ? "Unpublish" : "Publish"}</ActionButton>
+                    </>
+                  }
+                />
               ))}
-              {lessons.length === 0 && <li className="px-5 py-10 text-center text-sm text-muted">No lessons yet. Add the first one.</li>}
-            </ol>
+              {lessons.length === 0 && <EmptyRow>No lessons yet. Add the first one.</EmptyRow>}
+            </List>
           </section>
 
           <Card title="Module details">
@@ -80,8 +89,7 @@ async function ModuleEditor({ params }: { params: Promise<{ moduleId: string }> 
             />
           </Card>
 
-          <Card title="Danger zone">
-            <p className="mb-4 text-sm text-fg/60">Deleting a module also deletes all its lessons and their videos. This can&apos;t be undone.</p>
+          <Card title="Danger zone" description="Deleting a module also deletes all its lessons and their videos. This can't be undone.">
             <ActionButton
               action={deleteModule.bind(null, mod.id)}
               variant="danger"

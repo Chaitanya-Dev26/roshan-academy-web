@@ -1,4 +1,4 @@
-import PillNav from "@/components/ui/PillNav";
+import SiteNav from "@/components/ui/SiteNav";
 import GlowTracker from "@/components/ui/GlowTracker";
 import RevealController from "@/components/ui/RevealController";
 import Preloader from "@/components/sections/Preloader";
@@ -18,7 +18,7 @@ export default function Home() {
   return (
     <>
       <Preloader />
-      <PillNav />
+      <SiteNav />
       <main>
         <Hero />
         <Journey />

@@ -29,6 +29,20 @@
       "when": 1797424969034,
       "tag": "0003_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797450022991,
+      "tag": "0004_notes_announcements",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797450538584,
+      "tag": "0005_lesson_resources",
+      "breakpoints": true
     }
   ]
 }

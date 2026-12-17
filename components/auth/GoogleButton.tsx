@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { buttonClass } from "@/components/ui/styles";
 
 export default function GoogleButton({ next }: { next: string }) {
   const [pending, setPending] = useState(false);
@@ -18,9 +19,9 @@ export default function GoogleButton({ next }: { next: string }) {
         });
         if (error) setPending(false);
       }}
-      className="flex w-full items-center justify-center gap-3 rounded-full border border-line bg-white/[0.03] px-6 py-3.5 text-[15px] transition-colors hover:border-fg/30 hover:bg-white/[0.06] disabled:opacity-60"
+      className={`${buttonClass("ghost", "lg")} w-full gap-3`}
     >
-      <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
+      <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
         <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
         <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
         <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" />

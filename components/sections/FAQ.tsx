@@ -8,7 +8,7 @@ export default function FAQ() {
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="border-t border-line">
+    <section id="faq">
       <div className="mx-auto max-w-[1600px] px-5 py-28 md:px-10 md:py-40">
         <SectionHeading number={faq.number} label={faq.label} heading={faq.heading} />
 
@@ -28,19 +28,22 @@ export default function FAQ() {
                     className="group flex w-full items-center justify-between gap-6 py-6 text-left md:py-7"
                   >
                     <span className="flex items-baseline gap-5">
-                      <span className="font-mono text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
-                      <span className="text-lg font-medium tracking-[-0.01em] transition-colors group-hover:text-fg md:text-2xl">
+                      <span className="w-4 shrink-0 font-mono text-sm tabular-nums text-muted">{i + 1}</span>
+                      <span className="text-lg font-medium tracking-[-0.02em] text-fg/85 transition-colors group-hover:text-fg md:text-2xl">
                         {item.q}
                       </span>
                     </span>
-                    <span
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
                       aria-hidden
-                      className={`relative grid size-9 shrink-0 place-items-center rounded-full border transition-all duration-500 ${
-                        isOpen ? "rotate-45 border-accent bg-accent text-white" : "border-line text-fg/70 group-hover:border-fg/40"
-                      }`}
+                      className={`size-4 shrink-0 transition-transform duration-500 ${isOpen ? "rotate-45 text-fg" : "text-muted group-hover:text-fg"}`}
                     >
-                      +
-                    </span>
+                      <path d="M8 2.5v11M2.5 8h11" />
+                    </svg>
                   </button>
                   <div
                     id={id}
@@ -50,7 +53,7 @@ export default function FAQ() {
                     }`}
                   >
                     <div className="overflow-hidden">
-                      <p className="max-w-2xl pb-7 pl-9 text-[15px] leading-relaxed text-fg/60 md:pl-10 md:text-base">{item.a}</p>
+                      <p className="max-w-2xl pb-7 pl-9 text-[15px] leading-relaxed text-fg/60 md:text-base">{item.a}</p>
                     </div>
                   </div>
                 </li>

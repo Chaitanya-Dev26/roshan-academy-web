@@ -1,20 +1,20 @@
 "use client";
 
 import { useId } from "react";
+import { buttonClass, inputClass, labelClass, type ButtonVariant } from "@/components/ui/styles";
 
-const input =
-  "mt-2 block w-full rounded-xl border border-line bg-bg/70 px-4 py-3 text-[15px] text-fg outline-none transition-colors placeholder:text-muted/70 focus:border-accent-soft focus:ring-2 focus:ring-accent/25 disabled:opacity-60";
+const input = `mt-1.5 ${inputClass}`;
 
 export function TextField({ label, hint, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="text-sm text-fg/80">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       <input id={id} {...props} aria-describedby={hint ? `${id}-hint` : undefined} className={input} />
       {hint && (
-        <p id={`${id}-hint`} className="mt-1.5 text-xs text-muted">
+        <p id={`${id}-hint`} className="mt-1.5 text-xs leading-relaxed text-muted">
           {hint}
         </p>
       )}
@@ -26,7 +26,7 @@ export function TextArea({ label, ...props }: React.TextareaHTMLAttributes<HTMLT
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="text-sm text-fg/80">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       <textarea id={id} rows={4} {...props} className={`${input} resize-y leading-relaxed`} />
@@ -43,7 +43,7 @@ export function Select({
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="text-sm text-fg/80">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       <select id={id} {...props} aria-describedby={hint ? `${id}-hint` : undefined} className={`${input} appearance-none`}>
@@ -54,7 +54,7 @@ export function Select({
         ))}
       </select>
       {hint && (
-        <p id={`${id}-hint`} className="mt-1.5 text-xs text-muted">
+        <p id={`${id}-hint`} className="mt-1.5 text-xs leading-relaxed text-muted">
           {hint}
         </p>
       )}
@@ -68,7 +68,7 @@ export function Checkbox({ label, hint, ...props }: React.InputHTMLAttributes<HT
     <div className="flex items-start gap-3">
       <input id={id} type="checkbox" {...props} className="mt-0.5 size-4 shrink-0 accent-[#2f5bff]" />
       <div>
-        <label htmlFor={id} className="text-sm text-fg/90">
+        <label htmlFor={id} className={labelClass}>
           {label}
         </label>
         {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
@@ -84,18 +84,12 @@ export function Button({
   children,
   className = "",
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger"; size?: "sm" | "md"; pending?: boolean }) {
-  const sizing = size === "sm" ? "min-w-9 px-3 py-1.5 text-xs" : "px-5 py-2.5 text-sm";
-  const styles = {
-    primary: "bg-accent text-white hover:bg-accent-soft",
-    ghost: "border border-line text-fg/80 hover:bg-white/[0.05] hover:text-fg",
-    danger: "border border-down/40 text-[#ff8a9c] hover:bg-down/10",
-  }[variant];
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: "sm" | "md" | "lg"; pending?: boolean }) {
   return (
     <button
       {...props}
       disabled={props.disabled || pending}
-      className={`inline-flex items-center justify-center gap-2 rounded-full ${sizing} font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${styles} ${className}`}
+      className={`${buttonClass(variant, size)} ${className}`}
     >
       {pending && <span className="size-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current" aria-hidden />}
       {children}

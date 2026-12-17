@@ -7,6 +7,8 @@ import { requireAdmin } from "@/lib/session";
 import { resolveAccess } from "@/lib/access-rules";
 import { inr } from "@/lib/billing";
 import { dateFmt, tierLabels, tiers } from "@/lib/course-meta";
+import { Card, EmptyRow, PageHeader, pageClass, StatusDot } from "@/components/admin/AdminUI";
+import { buttonClass } from "@/components/ui/styles";
 
 export default function AdminOverviewPage() {
   return (
@@ -18,12 +20,14 @@ export default function AdminOverviewPage() {
 
 function OverviewSkeleton() {
   return (
-    <div className="mx-auto max-w-[1400px] px-5 py-12 md:px-10 md:py-16" aria-hidden>
-      <div className="h-12 w-72 max-w-full rounded-lg bg-white/[0.05]" />
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-32 rounded-2xl border border-line bg-white/[0.015]" />
-        ))}
+    <div className={pageClass} aria-hidden>
+      <div className="border-b border-line pb-6">
+        <div className="h-7 w-40 rounded-md bg-surface-2" />
+      </div>
+      <div className="mt-8 h-28 rounded-lg border border-line bg-surface" />
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="h-72 rounded-lg border border-line bg-surface" />
+        <div className="h-72 rounded-lg border border-line bg-surface" />
       </div>
     </div>
   );
@@ -81,72 +85,71 @@ async function Overview() {
     { label: "Revenue, 30 days", value: inr(Number(revenue.total ?? 0)), detail: `${lessonsLive.n} lesson${lessonsLive.n === 1 ? "" : "s"} live` },
   ];
 
-  return (
-    <div className="mx-auto max-w-[1400px] px-5 py-12 md:px-10 md:py-16">
-      <h1 className="text-[clamp(2rem,4vw,3rem)] font-semibold tracking-[-0.04em]">
-        Admin <span className="font-serif font-normal italic">overview.</span>
-      </h1>
+  const row = "flex items-center gap-4 px-5 py-3 text-sm transition-colors hover:bg-surface-2/60";
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  return (
+    <div className={pageClass}>
+      <PageHeader title="Overview" subtitle="Accounts, plans and payments at a glance." />
+
+      {/* One strip of numbers, not separate cards */}
+      {/* gap-px over a line-coloured background draws the dividers at every breakpoint */}
+      <dl className="mt-8 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-2xl border border-line bg-white/[0.015] p-6">
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">{s.label}</p>
-            <p className="mt-3 text-4xl font-semibold tracking-[-0.03em]">{s.value}</p>
-            <p className="mt-2 text-xs text-muted">{s.detail}</p>
+          <div key={s.label} className="bg-surface px-5 py-4">
+            <dt className="text-[13px] text-muted">{s.label}</dt>
+            <dd className="mt-1.5 font-mono text-2xl font-medium tabular-nums tracking-tight">{s.value}</dd>
+            <dd className="mt-1 text-xs text-muted">{s.detail}</dd>
           </div>
         ))}
-      </div>
+      </dl>
 
-      <div className="mt-12 grid gap-8 lg:grid-cols-2">
-        <section aria-labelledby="payments-h">
-          <h2 id="payments-h" className="text-lg font-medium">
-            Recent payments
-          </h2>
-          <ul className="mt-4 overflow-hidden rounded-2xl border border-line">
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Card title="Recent payments" flush>
+          <ul className="divide-y divide-line">
             {recentPayments.map((p) => (
-              <li key={p.id} className="border-b border-line last:border-0">
-                <Link href={`/admin/students/${p.userId}`} className="flex items-center gap-4 px-5 py-3.5 text-sm transition-colors hover:bg-white/[0.03]">
+              <li key={p.id}>
+                <Link href={`/admin/students/${p.userId}`} className={row}>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{p.name}</span>
                     <span className="block truncate text-xs text-muted">
                       {p.planName ?? "Plan"} · {dateFmt.format(p.paidAt)}
                     </span>
                   </span>
-                  <span className={p.status === "captured" ? "" : "text-muted"}>{inr(p.amountPaise)}</span>
+                  <span className={`font-mono tabular-nums ${p.status === "captured" ? "" : "text-muted"}`}>{inr(p.amountPaise)}</span>
                 </Link>
               </li>
             ))}
-            {recentPayments.length === 0 && <li className="px-5 py-8 text-center text-sm text-muted">No payments yet. They appear here once Razorpay is connected.</li>}
+            {recentPayments.length === 0 && <EmptyRow>No payments yet. They appear here once Razorpay is connected.</EmptyRow>}
           </ul>
-        </section>
+        </Card>
 
-        <section aria-labelledby="signups-h">
-          <div className="flex items-baseline justify-between">
-            <h2 id="signups-h" className="text-lg font-medium">
-              Recent sign-ups
-            </h2>
-            <Link href="/admin/students" className="text-sm text-accent-soft underline-offset-4 hover:underline">
-              All students →
+        <Card
+          title="Recent sign-ups"
+          actions={
+            <Link href="/admin/students" className={buttonClass("ghost", "sm")}>
+              All students
             </Link>
-          </div>
-          <ul className="mt-4 overflow-hidden rounded-2xl border border-line">
+          }
+          flush
+        >
+          <ul className="divide-y divide-line">
             {recentUsers.map((u) => (
-              <li key={u.id} className="border-b border-line last:border-0">
-                <Link href={`/admin/students/${u.id}`} className="flex items-center gap-4 px-5 py-3.5 text-sm transition-colors hover:bg-white/[0.03]">
+              <li key={u.id}>
+                <Link href={`/admin/students/${u.id}`} className={row}>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{u.name}</span>
                     <span className="block truncate text-xs text-muted">{u.email}</span>
                   </span>
-                  <span className="shrink-0 text-right text-xs text-muted">
-                    <span className={`block ${u.verified ? "text-up" : ""}`}>{u.verified ? "Verified" : "Unverified"}</span>
+                  <span className="flex shrink-0 flex-col items-end gap-1 text-xs text-muted">
+                    <StatusDot tone={u.verified ? "up" : "muted"}>{u.verified ? "Verified" : "Unverified"}</StatusDot>
                     {dateFmt.format(u.createdAt)}
                   </span>
                 </Link>
               </li>
             ))}
-            {recentUsers.length === 0 && <li className="px-5 py-8 text-center text-sm text-muted">No accounts yet.</li>}
+            {recentUsers.length === 0 && <EmptyRow>No accounts yet.</EmptyRow>}
           </ul>
-        </section>
+        </Card>
       </div>
     </div>
   );
