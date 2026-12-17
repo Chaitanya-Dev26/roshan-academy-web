@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import Logo from "./Logo";
 
 const links = [
   { label: "Curriculum", href: "#curriculum" },
@@ -46,15 +47,7 @@ export default function Nav() {
       }`}
     >
       <div className="mx-auto flex h-[68px] max-w-[1200px] items-center justify-between gap-6 px-5 md:px-8">
-        <Link href="/landing-v2" className="flex items-center gap-2" aria-label="Roshan Trading Academy, home">
-          <svg aria-hidden width="26" height="26" viewBox="0 0 26 26" className="text-accent">
-            <rect x="3" y="9" width="4" height="10" rx="1" fill="currentColor" opacity="0.45" />
-            <rect x="11" y="5" width="4" height="14" rx="1" fill="currentColor" opacity="0.7" />
-            <rect x="19" y="2" width="4" height="13" rx="1" fill="currentColor" />
-            <path d="M5 7V5M13 3V2M21 18v4M5 21v2M13 21v3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.6" />
-          </svg>
-          <span className="v2-display text-[19px] font-semibold">Roshan</span>
-        </Link>
+        <Logo href="/landing-v2" />
 
         <nav aria-label="Sections" className="flex items-center gap-8 max-lg:hidden">
           {links.map((l) => (

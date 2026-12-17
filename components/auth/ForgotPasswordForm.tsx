@@ -2,37 +2,91 @@
 
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { Field, Notice, SubmitButton } from "./fields";
+import { BackToLogin, Field, FormHead, MailButtons, Notice, ResendLine, SubmitButton, useCooldown } from "./light/fields";
 
-export default function ForgotPasswordForm() {
+const COOLDOWN = 30;
+const looksLikeEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+/** Forgot password, shown in place of the login form. `initialEmail` carries over what was typed there. */
+export default function ForgotPasswordForm({ initialEmail = "", backHref = "/login" }: { initialEmail?: string; backHref?: string }) {
+  const [email, setEmail] = useState(initialEmail);
   const [pending, setPending] = useState(false);
-  const [done, setDone] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [wait, setWait] = useCooldown();
 
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
+  async function send(to: string) {
     setPending(true);
-    setError(null);
-    const { error } = await authClient.requestPasswordReset({ email, redirectTo: "/reset-password" });
+    setNotice(null);
+    const { error } = await authClient.requestPasswordReset({ email: to, redirectTo: "/reset-password" });
     setPending(false);
     if (error) {
-      setError(error.status === 429 ? "Too many requests. Please wait a minute and try again." : "Something went wrong. Please try again.");
+      setNotice(error.status === 429 ? "Too many requests. Please wait a minute and try again." : "Something went wrong. Please try again.");
       return;
     }
     // Same message whether or not the account exists, so emails can't be probed
-    setDone(true);
+    setSentTo(to);
+    setWait(COOLDOWN);
   }
 
-  if (done) {
-    return <Notice tone="success">If an account exists for that email, a reset link is on its way. It expires in 1 hour.</Notice>;
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const to = email.trim();
+    if (!to) return setFieldError("Enter your email.");
+    if (!looksLikeEmail(to)) return setFieldError("That doesn't look like an email address.");
+    setFieldError(null);
+    await send(to);
+  }
+
+  if (sentTo) {
+    return (
+      <div key="sent" className="auth-swap">
+        <FormHead title="Check your inbox">
+          If an account exists for <span className="font-medium text-fg">{sentTo}</span>, we&apos;ve sent a link to choose a new password. It
+          expires in 1 hour.
+        </FormHead>
+        <div className="space-y-5">
+          {notice && <Notice>{notice}</Notice>}
+          <MailButtons />
+          <ResendLine wait={wait} pending={pending} onResend={() => send(sentTo)} />
+          <p className="rounded-xl bg-surface-2 px-4 py-3 text-[13px] leading-relaxed text-muted">
+            Not there? Check your spam or promotions folder.
+          </p>
+        </div>
+        <div className="mt-8 border-t border-line pt-6">
+          <BackToLogin href={backHref} />
+        </div>
+      </div>
+    );
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
-      {error && <Notice>{error}</Notice>}
-      <Field label="Email" name="email" type="email" autoComplete="email" required placeholder="you@example.com" />
-      <SubmitButton pending={pending}>Send reset link</SubmitButton>
-    </form>
+    <div key="form" className="auth-swap">
+      <FormHead title="Forgot your password?">Enter the email you signed up with and we&apos;ll send you a link to choose a new one.</FormHead>
+      <form onSubmit={onSubmit} noValidate className="space-y-5">
+        {notice && <Notice>{notice}</Notice>}
+        <Field
+          label="Email"
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          value={email}
+          error={fieldError}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (fieldError) setFieldError(null);
+          }}
+        />
+        <div className="pt-1">
+          <SubmitButton pending={pending}>{pending ? "Sending…" : "Send reset link"}</SubmitButton>
+        </div>
+      </form>
+      <div className="mt-8 border-t border-line pt-6">
+        <BackToLogin href={backHref} />
+      </div>
+    </div>
   );
 }

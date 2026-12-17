@@ -1,43 +1,4 @@
-/* Landing v2 (light theme preview). Scoped to .theme-light so the dark app is untouched. */
-.theme-light {
-  --bg: #f6f7f9;
-  --tile: #eef0f4;
-  --surface: #ffffff;
-  --surface-2: #f1f3f6;
-  --line: rgba(16, 24, 40, 0.08);
-  --line-strong: rgba(16, 24, 40, 0.14);
-  --fg: #0b1230;
-  --muted: #667085;
-  --accent: #2f5bff;
-  --accent-soft: #4a6fff;
-  --up: #12b76a;
-  --down: #f04438;
-  color-scheme: light;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--v2-body), system-ui, sans-serif;
-}
-
-/* Mona Sans throughout; headings a touch wider and tighter */
-.theme-light {
-  --v2-display: var(--font-mona);
-  --v2-body: var(--font-mona);
-}
-.v2-display {
-  font-family: var(--v2-display), system-ui, sans-serif;
-  font-stretch: 112%;
-  letter-spacing: -0.035em;
-}
-
-/* No monospace on this page. Mona Sans draws slashed zeros in tabular figures, so keep its normal digits. */
-.theme-light .font-mono { font-family: inherit; }
-.theme-light .tabular-nums { font-variant-numeric: normal; }
-
-html:has(.theme-light),
-html:has(.theme-light) body {
-  background: #f6f7f9;
-  color-scheme: light;
-}
+/* Landing v2. Theme tokens live in app/theme-light.css */
 
 @keyframes v2-rise {
   from { opacity: 0; transform: translateY(14px); }

@@ -10,6 +10,7 @@ import Stories from "@/components/landing-v2/Stories";
 import { Faq, Pricing } from "@/components/landing-v2/Pricing";
 import FinalCta from "@/components/landing-v2/FinalCta";
 import { mona } from "@/components/landing-v2/fonts";
+import "@/app/theme-light.css";
 import "./v2.css";
 
 // Preview of the light landing page, compared against "/" before one is deleted

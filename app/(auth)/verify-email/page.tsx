@@ -1,29 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import AuthShell, { AuthHeading } from "@/components/auth/AuthShell";
-import VerifyHeading from "@/components/auth/VerifyHeading";
+import AuthSplit from "@/components/auth/light/AuthSplit";
+import PortraitPanel from "@/components/auth/light/PortraitPanel";
 import VerifyEmail from "@/components/auth/VerifyEmail";
-import { FormSkeleton, TextLink } from "@/components/auth/fields";
+import { FormSkeleton } from "@/components/auth/light/fields";
 
 export const metadata: Metadata = { title: "Verify your email" };
 
 export default function VerifyEmailPage() {
   return (
-    <AuthShell
-      title={
-        <Suspense fallback={<AuthHeading pre="Check your" accent="inbox." />}>
-          <VerifyHeading />
-        </Suspense>
-      }
-      footer={
-        <>
-          Wrong address? <TextLink href="/signup">Sign up again</TextLink>
-        </>
-      }
-    >
+    <AuthSplit panel={<PortraitPanel quote="Learn the process, not the tips." />}>
       <Suspense fallback={<FormSkeleton rows={1} />}>
         <VerifyEmail />
       </Suspense>
-    </AuthShell>
+    </AuthSplit>
   );
 }

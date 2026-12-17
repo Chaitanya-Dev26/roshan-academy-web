@@ -4,13 +4,24 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { buttonClass } from "@/components/ui/styles";
 
-export default function GoogleButton({ next }: { next: string }) {
+/** className replaces the default (dark) button look, e.g. for the light auth pages */
+export default function GoogleButton({
+  next,
+  className,
+  onUnavailable,
+}: {
+  next: string;
+  className?: string;
+  /** Google sign-in isn't configured yet: show the button, but call this instead of redirecting */
+  onUnavailable?: () => void;
+}) {
   const [pending, setPending] = useState(false);
   return (
     <button
       type="button"
       disabled={pending}
       onClick={async () => {
+        if (onUnavailable) return onUnavailable();
         setPending(true);
         const { error } = await authClient.signIn.social({
           provider: "google",
@@ -19,7 +30,7 @@ export default function GoogleButton({ next }: { next: string }) {
         });
         if (error) setPending(false);
       }}
-      className={`${buttonClass("ghost", "lg")} w-full gap-3`}
+      className={className ?? `${buttonClass("ghost", "lg")} w-full gap-3`}
     >
       <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
         <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />

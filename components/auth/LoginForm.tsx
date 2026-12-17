@@ -1,70 +1,168 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { safeNext } from "@/lib/safe-next";
-import { Divider, Field, Notice, SubmitButton, TextLink } from "./fields";
+import { btnSecondary } from "@/components/landing-v2/ui";
+import {
+  Divider,
+  Field,
+  FormHead,
+  Notice,
+  PasswordField,
+  SubmitButton,
+  authLink,
+} from "./light/fields";
+import ForgotPasswordForm from "./ForgotPasswordForm";
 import GoogleButton from "./GoogleButton";
+
+type Errors = { email?: string; password?: string };
+
+const looksLikeEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 export default function LoginForm({ google }: { google: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
-  const [error, setError] = useState<string | null>(
-    params.get("error") === "google" ? "Google sign-in didn't complete. Please try again." : null,
+  // Problems that aren't about one field (rate limit, Google, unknown)
+  const [notice, setNotice] = useState<string | null>(
+    params.get("error") === "google"
+      ? "Google sign-in didn't complete. Please try again."
+      : null,
   );
+  const [errors, setErrors] = useState<Errors>({});
   const [pending, setPending] = useState(false);
+  // Kept here so it carries over to the forgot-password form
+  const [email, setEmail] = useState("");
+
+  // ?forgot=1 swaps the login form for the forgot-password form, keeping ?next= either way
+  const forgot = params.get("forgot") === "1";
+  const keepNext: Record<string, string> = params.get("next") ? { next } : {};
+  const loginHref = `/login${params.get("next") ? `?${new URLSearchParams(keepNext)}` : ""}`;
+  const forgotHref = `/login?${new URLSearchParams({ forgot: "1", ...keepNext })}`;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
-    setPending(true);
-    setError(null);
 
-    const { error } = await authClient.signIn.email({ email, password });
+    const address = email.trim();
+    const found: Errors = {};
+    if (!address) found.email = "Enter your email.";
+    else if (!looksLikeEmail(address))
+      found.email = "That doesn't look like an email address.";
+    if (!password) found.password = "Enter your password.";
+    setErrors(found);
+    setNotice(null);
+    if (found.email || found.password) return;
+
+    setPending(true);
+    const { error } = await authClient.signIn.email({
+      email: address,
+      password,
+    });
     if (error) {
       setPending(false);
       if (error.code === "EMAIL_NOT_VERIFIED") {
-        const q = new URLSearchParams({ email, unverified: "1", next });
+        const q = new URLSearchParams({
+          email: address,
+          unverified: "1",
+          next,
+        });
         router.push(`/verify-email?${q}`);
         return;
       }
-      if (error.status === 429) return setError("Too many attempts. Please wait a minute and try again.");
-      if (error.code === "INVALID_EMAIL_OR_PASSWORD") return setError("Incorrect email or password.");
-      return setError(error.message ?? "Something went wrong. Please try again.");
+      if (error.status === 429)
+        return setNotice(
+          "Too many attempts. Please wait a minute and try again.",
+        );
+      if (error.code === "INVALID_EMAIL_OR_PASSWORD")
+        return setErrors({ password: "Incorrect email or password." });
+      return setNotice(
+        error.message ?? "Something went wrong. Please try again.",
+      );
     }
     router.replace(next);
     router.refresh();
   }
 
+  // Clear a field's error as soon as the user edits it
+  const clear = (key: keyof Errors) => () => {
+    if (errors[key]) setErrors((prev) => ({ ...prev, [key]: undefined }));
+  };
+
+  if (forgot) {
+    return (
+      <ForgotPasswordForm
+        key="forgot"
+        initialEmail={email}
+        backHref={loginHref}
+      />
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      {error && <Notice>{error}</Notice>}
-      <form onSubmit={onSubmit} className="space-y-5">
-        <Field label="Email" name="email" type="email" autoComplete="email" required placeholder="you@example.com" />
-        <Field
-          label="Password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          hint={
-            <span className="text-xs">
-              <TextLink href="/forgot-password">Forgot password?</TextLink>
-            </span>
+    <div key="login" className="auth-swap">
+      <FormHead title="Welcome back">
+        Log in to pick up your lessons where you left off.
+      </FormHead>
+      <div className="space-y-6">
+        {notice && <Notice>{notice}</Notice>}
+        {/* Shown even before Google sign-in is configured, so the design can be reviewed */}
+        <GoogleButton
+          next={next}
+          className={`${btnSecondary} w-full gap-3 disabled:opacity-70`}
+          onUnavailable={
+            google
+              ? undefined
+              : () =>
+                  setNotice(
+                    "Google sign-in isn't set up yet. Please use your email for now.",
+                  )
           }
         />
-        <SubmitButton pending={pending}>Log in</SubmitButton>
-      </form>
-      {google && (
-        <>
-          <Divider />
-          <GoogleButton next={next} />
-        </>
-      )}
+        <Divider label="or log in with email" />
+        <form onSubmit={onSubmit} noValidate className="space-y-5">
+          <Field
+            label="Email"
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            error={errors.email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              clear("email")();
+            }}
+          />
+          <PasswordField
+            label="Password"
+            name="password"
+            autoComplete="current-password"
+            placeholder="Your password"
+            error={errors.password}
+            onChange={clear("password")}
+            hint={
+              <Link
+                href={forgotHref}
+                scroll={false}
+                className={`${authLink} text-[13px]`}
+              >
+                Forgot password?
+              </Link>
+            }
+          />
+          <div className="pt-1">
+            <SubmitButton pending={pending}>
+              {pending ? "Logging in…" : "Log in"}
+            </SubmitButton>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
