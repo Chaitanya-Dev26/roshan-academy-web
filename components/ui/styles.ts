@@ -4,14 +4,14 @@
  */
 
 export const inputClass =
-  "block w-full rounded-md border border-line-strong bg-bg px-3 py-2 text-sm text-fg outline-none transition-colors placeholder:text-muted/70 hover:border-white/20 focus:border-accent focus:ring-1 focus:ring-accent disabled:opacity-60";
+  "block w-full rounded-md border border-line-strong bg-bg px-3 py-2 text-sm text-fg outline-none transition-colors placeholder:text-muted/70 hover:border-fg/25 focus:border-accent focus:ring-1 focus:ring-accent disabled:opacity-60";
 
 export const labelClass = "text-[13px] font-medium text-fg/85";
 
 export const buttonStyles = {
   primary: "bg-accent text-white hover:bg-accent-soft",
   ghost: "border border-line-strong bg-surface text-fg/85 hover:bg-surface-2 hover:text-fg",
-  danger: "border border-down/35 bg-surface text-[#ff8a9c] hover:bg-down/10",
+  danger: "border border-down/35 bg-surface text-down hover:bg-down/10",
 } as const;
 
 export type ButtonVariant = keyof typeof buttonStyles;

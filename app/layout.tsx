@@ -1,16 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Inter_Tight, JetBrains_Mono } from "next/font/google";
+import { mona } from "@/components/landing-v2/fonts";
 import "./globals.css";
-
-const interTight = Inter_Tight({
-  variable: "--font-inter-tight",
-  subsets: ["latin"],
-});
-
-const jetbrains = JetBrains_Mono({
-  variable: "--font-jetbrains",
-  subsets: ["latin"],
-});
+import "./theme-light.css";
 
 const description =
   "Learn to trade with clarity. Video lessons, live breakdowns and a proven framework for price action, risk and discipline.";
@@ -31,16 +22,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07080b",
+  themeColor: "#f6f7f9",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${interTight.variable} ${jetbrains.variable} antialiased`}
-    >
-      <body>
+    <html lang="en" className={`${mona.variable} antialiased`}>
+      <body className="theme-light">
         {children}
       </body>
     </html>

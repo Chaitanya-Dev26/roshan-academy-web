@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Footer from "@/components/sections/Footer";
+import SiteFooter from "@/components/landing-v2/SiteFooter";
 import { brand } from "@/lib/content";
 
 /** Terms, privacy, refunds and contact: simple reading layout with the site footer */
@@ -21,7 +21,7 @@ export default function LegalLayout({ children }: LayoutProps<"/">) {
         </div>
       </header>
       <main>{children}</main>
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

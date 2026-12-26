@@ -22,6 +22,8 @@ export type CourseLesson = {
   access: Exclude<LessonAccess, "hidden">;
   positionSec: number;
   completed: boolean;
+  /** When the student finished it, for weekly activity */
+  completedAt: Date | null;
   /** When the student last watched it, for "continue watching" */
   watchedAt: Date | null;
   moduleId: string;
@@ -86,6 +88,7 @@ export const getCourse = cache(async (userId: string, isAdmin: boolean): Promise
         access: a,
         positionSec: p?.positionSec ?? 0,
         completed: Boolean(p?.completedAt),
+        completedAt: p?.completedAt ?? null,
         watchedAt: p?.updatedAt ?? null,
         moduleId: m.id,
         moduleTitle: m.title,

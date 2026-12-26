@@ -1,4 +1,4 @@
-/* Light theme (design 3). Scoped to .theme-light so pages not yet redesigned keep the dark look. */
+/* Light theme: the only theme. Set on <body> in app/layout.tsx; the colours match :root in globals.css. */
 .theme-light {
   --bg: #f6f7f9;
   --tile: #eef0f4;
@@ -48,3 +48,21 @@ html:has(.theme-light) body {
 @media (prefers-reduced-motion: reduce) {
   .auth-swap { animation: none; }
 }
+
+/* Dashboard: cards fade up in order (delay in --d), progress fills grow in */
+@keyframes dash-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dash-fill { from { transform: scaleX(0); } }
+@keyframes dash-rise { from { transform: scaleY(0); } }
+.dash-in { animation: dash-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) both; }
+.dash-fill { transform-origin: left; animation: dash-fill 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both; }
+.dash-rise { transform-origin: bottom; animation: dash-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both; }
+@media (prefers-reduced-motion: reduce) {
+  .dash-in, .dash-fill, .dash-rise { animation: none; }
+}
+
+/* Horizontal scrollers without a visible scrollbar (module chips) */
+.scroll-quiet { scrollbar-width: none; }
+.scroll-quiet::-webkit-scrollbar { display: none; }

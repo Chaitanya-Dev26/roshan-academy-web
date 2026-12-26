@@ -136,7 +136,7 @@ export function LessonPlayer({
   }, [lessonId, router]);
 
   return (
-    <div className="relative overflow-hidden rounded-lg border border-line bg-black">
+    <div className="relative overflow-hidden bg-black">
       <iframe
         ref={iframeRef}
         src={initialSrc}

@@ -47,7 +47,7 @@ export default function Nav() {
       }`}
     >
       <div className="mx-auto flex h-[68px] max-w-[1200px] items-center justify-between gap-6 px-5 md:px-8">
-        <Logo href="/landing-v2" />
+        <Logo href="/" />
 
         <nav aria-label="Sections" className="flex items-center gap-8 max-lg:hidden">
           {links.map((l) => (

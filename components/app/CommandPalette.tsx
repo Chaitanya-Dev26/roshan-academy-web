@@ -8,7 +8,7 @@ import { icons } from "./icons";
 const OPEN_EVENT = "palette:open";
 
 /** Button that opens the palette (sidebar and mobile header) */
-export function SearchButton({ variant }: { variant: "sidebar" | "icon" }) {
+export function SearchButton({ variant, light = false }: { variant: "sidebar" | "icon"; /** Light student area */ light?: boolean }) {
   // Read in the browser only; the server render assumes a Mac
   const mac = useSyncExternalStore(
     () => () => {},
@@ -18,7 +18,16 @@ export function SearchButton({ variant }: { variant: "sidebar" | "icon" }) {
   const open = () => window.dispatchEvent(new Event(OPEN_EVENT));
   if (variant === "icon") {
     return (
-      <button type="button" onClick={open} aria-label="Search" className="grid size-8 place-items-center rounded-md text-fg/70 transition-colors hover:bg-surface-2 hover:text-fg">
+      <button
+        type="button"
+        onClick={open}
+        aria-label="Search"
+        className={
+          light
+            ? "grid size-10 place-items-center rounded-full border border-line bg-white text-fg/70 transition-colors hover:border-line-strong hover:text-fg"
+            : "grid size-8 place-items-center rounded-md text-fg/70 transition-colors hover:bg-surface-2 hover:text-fg"
+        }
+      >
         <icons.search />
       </button>
     );
@@ -27,7 +36,11 @@ export function SearchButton({ variant }: { variant: "sidebar" | "icon" }) {
     <button
       type="button"
       onClick={open}
-      className="flex h-8 w-full items-center gap-2.5 rounded-md border border-line bg-bg px-2.5 text-[13px] text-muted transition-colors hover:border-line-strong hover:text-fg/80"
+      className={
+        light
+          ? "flex h-10 w-full items-center gap-2.5 rounded-xl border border-line bg-surface-2/60 px-3 text-[14px] text-muted transition-colors hover:border-line-strong hover:bg-white hover:text-fg/80"
+          : "flex h-8 w-full items-center gap-2.5 rounded-md border border-line bg-bg px-2.5 text-[13px] text-muted transition-colors hover:border-line-strong hover:text-fg/80"
+      }
     >
       <icons.search />
       <span className="flex-1 text-left">Search</span>
@@ -37,7 +50,7 @@ export function SearchButton({ variant }: { variant: "sidebar" | "icon" }) {
 }
 
 /** ⌘K / Ctrl+K: jump to any page or lesson, and for admins any student or module */
-export function CommandPalette() {
+export function CommandPalette({ light = false }: { light?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -133,13 +146,18 @@ export function CommandPalette() {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/60 px-4 pt-[12vh]" onMouseDown={() => setOpen(false)}>
+    <div
+      className={`fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[12vh] ${light ? "bg-[#0b1230]/25 backdrop-blur-[2px]" : "bg-black/60"}`}
+      onMouseDown={() => setOpen(false)}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Search"
         onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-lg border border-line-strong bg-surface shadow-2xl shadow-black/50"
+        className={`w-full max-w-xl overflow-hidden border bg-surface ${
+          light ? "rounded-2xl border-line shadow-[0_30px_80px_-20px_rgba(16,24,40,0.35)]" : "rounded-lg border-line-strong shadow-2xl shadow-black/50"
+        }`}
       >
         <div className="flex items-center gap-3 border-b border-line px-4">
           <icons.search className="size-4 shrink-0 text-muted" />

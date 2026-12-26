@@ -1,41 +1,33 @@
-import SiteNav from "@/components/ui/SiteNav";
-import GlowTracker from "@/components/ui/GlowTracker";
-import RevealController from "@/components/ui/RevealController";
-import Preloader from "@/components/sections/Preloader";
-import Hero from "@/components/sections/Hero";
-import Journey from "@/components/sections/Journey";
-import GiantWord from "@/components/sections/GiantWord";
-import Mentor from "@/components/sections/Mentor";
-import Curriculum from "@/components/sections/Curriculum";
-import LessonPreview from "@/components/sections/LessonPreview";
-import Results from "@/components/sections/Results";
-import Pricing from "@/components/sections/Pricing";
-import FAQ from "@/components/sections/FAQ";
-import FinalCTA from "@/components/sections/FinalCTA";
-import Footer from "@/components/sections/Footer";
+import Nav from "@/components/landing-v2/Nav";
+import Hero from "@/components/landing-v2/Hero";
+import Platforms from "@/components/landing-v2/Platforms";
+import Curriculum from "@/components/landing-v2/Curriculum";
+import Calculator from "@/components/landing-v2/Calculator";
+import Compare from "@/components/landing-v2/Compare";
+import Mentor from "@/components/landing-v2/Mentor";
+import Stories from "@/components/landing-v2/Stories";
+import { Faq, Pricing } from "@/components/landing-v2/Pricing";
+import FinalCta from "@/components/landing-v2/FinalCta";
+import { mona } from "@/components/landing-v2/fonts";
+import "@/app/theme-light.css";
+import "./landing.css";
 
 export default function Home() {
   return (
-    <>
-      <Preloader />
-      <SiteNav />
+    <div className={`theme-light min-h-screen ${mona.variable}`}>
+      <Nav />
       <main>
         <Hero />
-        <Journey />
-        <GiantWord />
-        <Mentor />
+        <Platforms />
         <Curriculum />
-        <LessonPreview />
-        <Results />
+        <Calculator />
+        <Compare />
+        <Mentor />
+        <Stories />
         <Pricing />
-        <FAQ />
-        <FinalCTA />
+        <Faq />
       </main>
-      <Footer />
-
-      {/* Behaviour-only helpers (render nothing) */}
-      <GlowTracker />
-      <RevealController />
-    </>
+      <FinalCta />
+    </div>
   );
 }

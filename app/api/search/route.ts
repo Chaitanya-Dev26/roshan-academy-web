@@ -11,6 +11,7 @@ export type SearchItem = { group: "Pages" | "Lessons" | "Students" | "Modules"; 
 const studentPages: SearchItem[] = [
   { group: "Pages", label: "Dashboard", href: "/dashboard" },
   { group: "Pages", label: "Course", href: "/learn" },
+  { group: "Pages", label: "My progress", href: "/progress" },
   { group: "Pages", label: "Billing", href: "/billing" },
   { group: "Pages", label: "Account", href: "/account" },
 ];

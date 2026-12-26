@@ -12,20 +12,14 @@ npm run dev      # http://localhost:3000
 npm run build    # production build
 ```
 
-## How to show each design
-
-```bash
-git switch feat/p1-auth        # design 1 (full platform)
-git switch feat/ui-redesign    # design 2 (dark)
-git switch feat/ui-v3-light    # design 3 (light) – landing is at /landing-v2 for now
-```
-
-After each switch, restart the dev server (`npm run dev`), then open http://localhost:3000.
+## Design
+One light theme for the whole site (colours in `app/globals.css` and `app/theme-light.css`, font Mona Sans).
+The earlier first and dark designs were removed in December 2026; they are still in the git history.
 
 ## Structure
-- `app/(marketing)/`: public landing page
-- `components/sections/`: page sections (Hero, Journey, Pricing, …)
-- `components/ui/`: shared UI (GlowGrid, SplitPillButton, Ticker, …)
+- `app/(marketing)/`: public landing page (`components/landing-v2/`)
+- `app/(auth)/`: login, sign-up, password reset
+- `app/(app)/`, `app/(player)/`: student dashboard, course, module pages and the video player
+- `app/(admin)/`: admin area
+- `components/ui/`: small shared pieces (button and input styles, error page, counters)
 - `lib/content.ts`: **all site copy, prices and testimonials (placeholders; replace before launch)**
-
-Planned: `app/(auth)/` and `app/(app)/` for login and the members area.
