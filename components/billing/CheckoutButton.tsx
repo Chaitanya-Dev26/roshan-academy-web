@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Notice } from "@/components/auth/fields";
-import { Button } from "@/components/admin/controls";
+import { Button } from "@/components/kit/controls";
+import { Notice } from "@/components/kit/ui";
 import { confirmCheckout, startCheckout } from "@/app/(app)/checkout/actions";
 
 /** Opens Razorpay Checkout (https://razorpay.com/docs/payments/subscriptions/integration-guide/) for one plan. */
@@ -57,7 +57,7 @@ export function CheckoutButton({ planSlug, label }: { planSlug: string; label: s
         name: "Roshan Trading Academy",
         description: ticket.description,
         prefill: ticket.prefill,
-        theme: { color: "#2f5bff" },
+        theme: { color: "#0a0a0a" },
         handler: async (response: RazorpayResponse) => {
           setBusy("confirming");
           const result = await confirmCheckout(response);
@@ -80,8 +80,8 @@ export function CheckoutButton({ planSlug, label }: { planSlug: string; label: s
 
   return (
     <div className="space-y-4">
-      {error && <Notice>{error}</Notice>}
-      <Button onClick={onClick} pending={busy !== ""} className="w-full sm:w-auto">
+      {error && <Notice tone="error">{error}</Notice>}
+      <Button variant="primary" size="lg" onClick={onClick} pending={busy !== ""} className="w-full">
         {busy === "confirming" ? "Confirming payment…" : label}
       </Button>
     </div>

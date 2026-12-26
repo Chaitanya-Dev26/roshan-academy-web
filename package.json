@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:demo": "./scripts/demo.sh dev",
+    "demo:setup": "./scripts/demo.sh setup",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

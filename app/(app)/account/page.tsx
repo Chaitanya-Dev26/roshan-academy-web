@@ -5,15 +5,15 @@ import { and, desc, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
 import { account, session } from "@/db/schema";
 import { getSession, requireUser } from "@/lib/session";
-import { dateFmt } from "@/lib/course-meta";
 import { MAX_DEVICES } from "@/lib/device-limit";
-import { Card, List, PageHeader, PageSkeleton, pageClass, StatusDot } from "@/components/admin/AdminUI";
-import { textLink } from "@/components/ui/styles";
-import { ActionButton } from "@/components/admin/ContentForms";
 import { NameForm, PasswordForm } from "@/components/account/AccountForms";
+import { Icon } from "@/components/kit/icons";
+import { ActionButton } from "@/components/kit/Modal";
+import { link } from "@/components/kit/styles";
+import { Card, Page, PageSkeleton, Status } from "@/components/kit/ui";
 import { changePassword, revokeDevice, revokeOtherDevices, updateName } from "./actions";
 
-export const metadata: Metadata = { title: "Account" };
+export const metadata: Metadata = { title: "Settings" };
 
 export default function AccountPage() {
   return (
@@ -53,79 +53,78 @@ async function Account() {
   const others = devices.filter((d) => d.id !== current?.session.id);
 
   return (
-    <div className={pageClass}>
-      <PageHeader
-        title="Account"
-        subtitle={
-          <>
-            Plan and payments are on the{" "}
-            <Link href="/billing" className={textLink}>
-              Billing
-            </Link>{" "}
-            page.
-          </>
-        }
-      />
+    <Page
+      title="Settings"
+      subtitle={
+        <>
+          Your name, password and devices. Your plan and payments are in{" "}
+          <Link href="/billing" className={link}>
+            Billing
+          </Link>
+          .
+        </>
+      }
+    >
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          <Card id="profile-h" title="Profile">
+            <NameForm action={updateName} name={user.name} email={user.email} />
+          </Card>
+          <Card id="password-h" title="Password">
+            {credential ? (
+              <PasswordForm action={changePassword} />
+            ) : (
+              <p className="text-[14px] leading-relaxed text-muted">You log in with Google, so there&apos;s no password here. To set one, log out and choose &ldquo;Forgot password?&rdquo; on the login page.</p>
+            )}
+          </Card>
+        </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <Card title="Profile">
-          <NameForm action={updateName} name={user.name} email={user.email} />
-        </Card>
-
-        <Card title="Password">
-          {credential ? (
-            <PasswordForm action={changePassword} />
-          ) : (
-            <p className="text-sm leading-relaxed text-fg/65">
-              You sign in with Google, so there&apos;s no password to change here. To set one, log out and use &ldquo;Forgot password?&rdquo; on the login page.
-            </p>
-          )}
+        <Card
+          id="devices-h"
+          title={`Logged-in devices (${devices.length})`}
+          description={
+            user.role === "admin" ? "Don't recognise one? Log it out, then change your password." : `You can be logged in on up to ${MAX_DEVICES} devices. Logging in on another one logs out the one you used longest ago.`
+          }
+          actions={
+            others.length > 0 && (
+              <ActionButton
+                action={revokeOtherDevices}
+                confirm={{ title: "Log out your other devices?", body: `${others.length === 1 ? "The other device is" : `The ${others.length} other devices are`} logged out within 5 minutes. You stay logged in here.`, label: "Log them out" }}
+              >
+                Log out all others
+              </ActionButton>
+            )
+          }
+          flush
+        >
+          <ul className="divide-y divide-line">
+            {devices.map((d) => {
+              const isCurrent = d.id === current?.session.id;
+              const ip = shownIp(d.ipAddress);
+              return (
+                <li key={d.id} className="flex items-center gap-4 px-5 py-3.5">
+                  <Icon name={/iPhone|iPad|Android/.test(d.userAgent ?? "") ? "phone" : "computer"} className="size-5 text-fg/60" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-3 text-[14px] font-medium">
+                      {deviceName(d.userAgent)}
+                      {isCurrent && <Status state="on">This device</Status>}
+                    </span>
+                    <span className="mt-0.5 block text-[13px] text-muted">
+                      Last active {timeFmt.format(d.updatedAt)}
+                      {ip ? ` · ${ip}` : ""}
+                    </span>
+                  </span>
+                  {!isCurrent && (
+                    <ActionButton action={revokeDevice.bind(null, d.id)} confirm={{ title: `Log out ${deviceName(d.userAgent)}?`, body: "It's logged out within 5 minutes.", label: "Log out" }}>
+                      Log out
+                    </ActionButton>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </Card>
       </div>
-
-      <section aria-labelledby="devices-h" className="mt-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 id="devices-h" className="text-sm font-medium">
-              Logged-in devices <span className="font-normal text-muted">({devices.length})</span>
-            </h2>
-            <p className="mt-1 text-[13px] text-fg/60">
-              {user.role === "admin"
-                ? "Don't recognise one? Log it out and change your password."
-                : `You can be logged in on up to ${MAX_DEVICES} devices. Logging in on another one logs out the one used longest ago.`}
-            </p>
-          </div>
-          {others.length > 0 && (
-            <ActionButton action={revokeOtherDevices} variant="danger" confirm={`Log out ${others.length} other device${others.length === 1 ? "" : "s"}?`}>
-              Log out all other devices
-            </ActionButton>
-          )}
-        </div>
-        <List className="mt-3">
-          {devices.map((d) => {
-            const isCurrent = d.id === current?.session.id;
-            return (
-              <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
-                <span className="min-w-0 flex-1 basis-full sm:basis-0">
-                  <span className="flex items-center gap-3 text-sm font-medium">
-                    {deviceName(d.userAgent)}
-                    {isCurrent && <StatusDot tone="up">This device</StatusDot>}
-                  </span>
-                  <span className="mt-0.5 block text-[13px] text-fg/55">
-                    {shownIp(d.ipAddress) ? `${shownIp(d.ipAddress)} · ` : ""}Last active {timeFmt.format(d.updatedAt)} · Logged in {dateFmt.format(d.createdAt)}
-                  </span>
-                </span>
-                {!isCurrent && (
-                  <ActionButton action={revokeDevice.bind(null, d.id)} confirm={`Log out ${deviceName(d.userAgent)}?`}>
-                    Log out
-                  </ActionButton>
-                )}
-              </li>
-            );
-          })}
-        </List>
-        <p className="mt-3 text-xs text-muted">A logged-out device may stay signed in for up to 5 minutes.</p>
-      </section>
-    </div>
+    </Page>
   );
 }

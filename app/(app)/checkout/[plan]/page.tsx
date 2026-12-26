@@ -11,10 +11,9 @@ import { blockingSubscription, inr } from "@/lib/billing";
 import { pricing } from "@/lib/content";
 import { tierLabels } from "@/lib/course-meta";
 import { CheckoutButton } from "@/components/billing/CheckoutButton";
-import { CheckIcon, LearnSkeleton } from "@/components/learn/LearnUI";
-import { Notice } from "@/components/auth/fields";
-import { PageHeader } from "@/components/admin/AdminUI";
-import { textLink } from "@/components/ui/styles";
+import { Icon } from "@/components/kit/icons";
+import { link } from "@/components/kit/styles";
+import { Card, Notice, PageHead, PageSkeleton } from "@/components/kit/ui";
 
 export const metadata: Metadata = { title: "Checkout" };
 
@@ -23,7 +22,7 @@ const AFA_LIMIT_PAISE = 15000_00;
 
 export default function CheckoutPage({ params }: PageProps<"/checkout/[plan]">) {
   return (
-    <Suspense fallback={<LearnSkeleton />}>
+    <Suspense fallback={<PageSkeleton />}>
       <Checkout params={params} />
     </Suspense>
   );
@@ -43,49 +42,42 @@ async function Checkout({ params }: { params: Promise<{ plan: string }> }) {
   const per = p.interval === "monthly" ? "month" : "year";
 
   return (
-    <div className="mx-auto w-full max-w-[640px] px-5 py-8 md:px-8 lg:py-10">
-      <PageHeader title={`${tierLabels[p.tier]} plan · ${p.interval === "monthly" ? "Monthly" : "Yearly"}`} eyebrow="Checkout" back={{ href: "/billing", label: "All plans" }} />
-
-      <section aria-label="Order summary" className="mt-8 overflow-hidden rounded-lg border border-line bg-surface">
+    <div className="mx-auto w-full max-w-[640px] px-4 py-6 sm:px-6 lg:py-8">
+      <PageHead title={`${tierLabels[p.tier]} plan · ${p.interval === "monthly" ? "Monthly" : "Yearly"}`} back={{ href: "/billing", label: "All plans" }} />
+      <Card flush>
         {features.length > 0 && (
-          <ul className="space-y-2.5 border-b border-line p-5 text-sm text-fg/75">
+          <ul className="space-y-2.5 border-b border-line p-5 text-[14px] text-fg/80 sm:p-6">
             {features.map((f) => (
               <li key={f} className="flex gap-3">
-                <CheckIcon className="mt-0.5 size-4 shrink-0 text-fg/50" />
+                <Icon name="check" className="mt-0.5 size-4 text-fg" stroke={1.7} />
                 {f}
               </li>
             ))}
           </ul>
         )}
-        <div className="flex items-baseline justify-between gap-4 px-5 py-4">
-          <span className="text-sm text-fg/70">Total today</span>
-          <span className="font-mono text-2xl font-medium tabular-nums">
-            {inr(p.amountPaise)}
-            <span className="ml-1 font-sans text-sm font-normal text-muted">/ {per}</span>
-          </span>
+        <div className="flex items-baseline justify-between gap-4 px-5 py-4 sm:px-6">
+          <span className="text-[15px]">Total today</span>
+          <span className="v2-display text-[26px] font-semibold">{inr(p.amountPaise)}</span>
         </div>
-
-        <div className="border-t border-line p-5">
+        <div className="border-t border-line p-5 sm:p-6">
           {existing ? (
-            <Notice tone="info">
+            <Notice>
               You already have a plan.{" "}
-              <Link href="/billing" className={textLink}>
-                Manage it on the Billing page
+              <Link href="/billing" className={link}>
+                See it in Billing
               </Link>
-              .
             </Notice>
           ) : !razorpayEnabled || !p.razorpayPlanId ? (
-            <Notice tone="info">Payments aren&apos;t switched on yet. Please check back soon.</Notice>
+            <Notice>You can&apos;t buy a plan just yet. Payments open soon, so please check back.</Notice>
           ) : (
-            <CheckoutButton planSlug={p.slug} label={`Pay ${inr(p.amountPaise)} with Razorpay`} />
+            <CheckoutButton planSlug={p.slug} label={`Pay ${inr(p.amountPaise)}`} />
           )}
-          <p className="mt-4 text-xs leading-relaxed text-muted">
-            Renews automatically every {per} with UPI Autopay or your card until you cancel. Cancel anytime from Billing and keep access until the end of the
-            period you paid for. Prices in INR.
-            {p.amountPaise > AFA_LIMIT_PAISE && " Because this is above ₹15,000, your bank will ask you to approve each renewal with an OTP or UPI PIN."}
+          <p className="mt-4 text-[13px] leading-relaxed text-muted">
+            Paid through Razorpay with UPI Autopay or your card. It renews every {per} until you cancel, which you can do anytime in Billing, and you keep watching until the end of the time you paid for.
+            {p.amountPaise > AFA_LIMIT_PAISE && " Because this is above ₹15,000, your bank asks you to approve each renewal with an OTP or UPI PIN."}
           </p>
         </div>
-      </section>
+      </Card>
     </div>
   );
 }

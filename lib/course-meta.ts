@@ -46,6 +46,12 @@ export function formatDuration(totalSec: number | null | undefined) {
   return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}:${String(s).padStart(2, "0")}`;
 }
 
+/** A length of video in words: "45 min", "4h 50m" */
+export function watchTime(totalSec: number) {
+  const m = totalSec > 0 ? Math.max(1, Math.round(totalSec / 60)) : 0;
+  return m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m} min`;
+}
+
 /** A moment in a video: "0:00", "3:42", "1:02:05" */
 export function formatClock(totalSec: number) {
   const t = Math.max(0, Math.floor(totalSec));

@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { plan, subscription } from "@/db/schema";
 import { requireUser } from "@/lib/session";
-import { env } from "@/lib/env";
+import { env, razorpayEnabled } from "@/lib/env";
 import { syncSubscription } from "@/lib/billing";
 import { cancelSubscription, RazorpayError } from "@/lib/razorpay";
 import { cancellationEmail, sendEmail } from "@/lib/email";
@@ -31,6 +31,8 @@ export async function cancelPlan(subscriptionId: string): Promise<CancelState> {
   if (!row?.rz) return { error: "Unknown plan" };
   if (row.cancelAtPeriodEnd || row.status === "cancelled") return { done: true };
   if (!["active", "pending", "authenticated"].includes(row.status)) return { error: "This plan can't be cancelled." };
+
+  if (!razorpayEnabled) return { error: "Payments aren't connected, so this plan can't be cancelled here right now." };
 
   const atCycleEnd = row.status === "active" || row.status === "pending";
   try {

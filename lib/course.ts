@@ -35,12 +35,26 @@ export type CourseModule = {
   slug: string;
   title: string;
   description: string;
+  /** "What you'll learn", when the admin has written it */
+  outcomes: string[];
+  /** The module's own picture, else the first lesson's video thumbnail */
+  coverUrl: string | null;
   minTier: Tier;
   published: boolean;
   lessons: CourseLesson[];
 };
 
 export type Course = { access: Access; modules: CourseModule[]; lessons: CourseLesson[] };
+
+/** Address of a module's cover picture; `v` changes with every new picture, so browsers never show an old one */
+export const coverUrl = (moduleId: string, updatedAt: Date) => `/api/covers/${moduleId}?v=${updatedAt.getTime()}`;
+
+/** One item per line, blank lines dropped */
+export const lines = (text: string) =>
+  text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
 
 /**
  * The course as this viewer sees it: modules and lessons in order, each lesson marked watch/locked, with the
@@ -57,6 +71,7 @@ export const getCourse = cache(async (userId: string, isAdmin: boolean): Promise
           where: isAdmin ? undefined : eq(lesson.published, true),
           orderBy: [asc(lesson.position)],
         },
+        cover: { columns: { updatedAt: true } },
       },
     }),
     db
@@ -94,7 +109,17 @@ export const getCourse = cache(async (userId: string, isAdmin: boolean): Promise
         moduleTitle: m.title,
       });
     }
-    modules.push({ id: m.id, slug: m.slug, title: m.title, description: m.description, minTier: m.minTier, published: m.published, lessons });
+    modules.push({
+      id: m.id,
+      slug: m.slug,
+      title: m.title,
+      description: m.description,
+      outcomes: lines(m.outcomes),
+      coverUrl: m.cover ? coverUrl(m.id, m.cover.updatedAt) : (lessons.find((l) => l.thumbnailUrl)?.thumbnailUrl ?? null),
+      minTier: m.minTier,
+      published: m.published,
+      lessons,
+    });
   }
   return { access, modules, lessons: modules.flatMap((m) => m.lessons) };
 });

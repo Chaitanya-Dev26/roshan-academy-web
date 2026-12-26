@@ -57,7 +57,7 @@ test("visitor: pricing button → sign up → verify → back to checkout", asyn
   await expect(page.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login?next=%2Fcheckout%2Fpro-monthly");
   await page.getByLabel("Full name").fill(student.name);
   await page.getByLabel("Email").fill(student.email);
-  await page.getByLabel("Password").fill(student.password);
+  await page.getByLabel("Password", { exact: true }).fill(student.password);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/\/verify-email/);
 
@@ -94,7 +94,7 @@ test("admin gives access → the paid lesson unlocks", async ({ browser }) => {
   const admin = await adminContext.newPage();
   await logIn(admin, ADMIN_EMAIL, ADMIN_PASSWORD, "/admin");
   await admin.goto(`/admin/students/${await userId(student.email)}`);
-  await admin.getByLabel("Plan").selectOption("starter");
+  await admin.getByLabel("Plan", { exact: true }).selectOption("starter");
   await admin.getByRole("button", { name: "Give access" }).click();
   await expect(admin.getByText("Access given.")).toBeVisible();
   await adminContext.close();

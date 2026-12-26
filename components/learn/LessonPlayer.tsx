@@ -84,6 +84,10 @@ export function LessonPlayer({
     let player: PlayerJs | null = null;
     let current = 0;
     let lastSaved = -1;
+    // Nothing counts until the video really plays. A saved position past the end (the video was replaced by a
+    // shorter one) makes the player report "ended" on load, which used to mark the lesson as finished.
+    let playing = false;
+    let seen: number | null = null;
     let unregister = () => {};
 
     const flush = () => {
@@ -93,7 +97,7 @@ export function LessonPlayer({
       }
     };
     const complete = () => {
-      if (doneRef.current) return;
+      if (!playing || doneRef.current) return;
       doneRef.current = true;
       lastSaved = current;
       save(lessonId, current, true).then(() => router.refresh());
@@ -113,7 +117,14 @@ export function LessonPlayer({
               iframe.scrollIntoView({ behavior: "smooth", block: "center" });
             },
           });
+          player?.on("play", () => {
+            playing = true;
+          });
           player?.on("timeupdate", ({ seconds, duration }) => {
+            // Also covers a "play" that came before we were listening: time moving forward is playing
+            if (seen !== null && seconds > seen && seconds - seen < 2) playing = true;
+            seen = seconds;
+            if (!playing) return;
             current = seconds;
             if (duration > 0 && seconds / duration >= COMPLETE_AT) complete();
             else if (Math.abs(seconds - lastSaved) >= SAVE_EVERY_SEC) flush();
@@ -131,7 +142,7 @@ export function LessonPlayer({
       unregister();
       window.removeEventListener("pagehide", onHide);
       flush();
-      for (const e of ["timeupdate", "pause", "ended", "ready"]) player?.off(e);
+      for (const e of ["play", "timeupdate", "pause", "ended", "ready"]) player?.off(e);
     };
   }, [lessonId, router]);
 
@@ -185,7 +196,7 @@ function Watermark({ text }: { text: string }) {
   return (
     <span
       aria-hidden
-      className={`pointer-events-none absolute select-none font-mono text-[11px] tracking-wide text-white transition-opacity duration-700 sm:text-xs ${
+      className={`pointer-events-none absolute select-none text-[12px] tracking-wide text-white transition-opacity duration-700 ${
         visible ? "opacity-25" : "opacity-0"
       }`}
       style={{ top: `${top}%`, left: `${left}%`, textShadow: "0 1px 2px rgba(0,0,0,0.6)" }}

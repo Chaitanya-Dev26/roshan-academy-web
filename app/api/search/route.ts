@@ -13,11 +13,13 @@ const studentPages: SearchItem[] = [
   { group: "Pages", label: "Course", href: "/learn" },
   { group: "Pages", label: "My progress", href: "/progress" },
   { group: "Pages", label: "Billing", href: "/billing" },
-  { group: "Pages", label: "Account", href: "/account" },
+  { group: "Pages", label: "Settings", href: "/account" },
 ];
 const adminPages: SearchItem[] = [
   { group: "Pages", label: "Admin overview", href: "/admin" },
   { group: "Pages", label: "Content", detail: "Admin", href: "/admin/content" },
+  { group: "Pages", label: "Subscriptions", detail: "Admin", href: "/admin/subscriptions" },
+  { group: "Pages", label: "Payments", detail: "Admin", href: "/admin/subscriptions/payments" },
   { group: "Pages", label: "Students", detail: "Admin", href: "/admin/students" },
   { group: "Pages", label: "Announcements", detail: "Admin", href: "/admin/announcements" },
 ];
@@ -29,7 +31,10 @@ export async function GET(request: Request) {
   if (!session) return Response.json({ error: "Not signed in" }, { status: 401 });
   const isAdmin = session.user.role === "admin";
 
-  const q = (new URL(request.url).searchParams.get("q") ?? "").trim().slice(0, 100);
+  const params = new URL(request.url).searchParams;
+  // Searching from the admin pages opens a lesson's editor, elsewhere the lesson itself
+  const editing = isAdmin && params.get("area") === "admin";
+  const q = (params.get("q") ?? "").trim().slice(0, 100);
   const needle = q.toLowerCase();
   const has = (...texts: (string | undefined)[]) => !needle || texts.some((t) => t?.toLowerCase().includes(needle));
 
@@ -45,7 +50,7 @@ export async function GET(request: Request) {
           group: "Lessons" as const,
           label: l.title,
           detail: `${number} · ${m.title}${l.access === "locked" ? " · Locked" : ""}`,
-          href: l.href,
+          href: editing ? `/admin/content/${m.id}/${l.id}` : l.href,
         })),
     )
     .slice(0, LIMIT);

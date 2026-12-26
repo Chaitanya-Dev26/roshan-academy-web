@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { boolean, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, customType, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import { tiers, videoStatuses } from "../../lib/course-meta";
 
@@ -24,6 +24,8 @@ export const courseModule = pgTable(
     slug: text("slug").notNull().unique(),
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
+    /** "What you'll learn" on the module's page, one point per line */
+    outcomes: text("outcomes").notNull().default(""),
     position: integer("position").notNull(),
     minTier: tierEnum("min_tier").notNull().default("starter"),
     published: boolean("published").notNull().default(false),
@@ -60,6 +62,24 @@ export const lesson = pgTable(
   ],
 );
 
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/**
+ * A module's cover picture. Kept in the database because it's one small file per module (the browser shrinks it to
+ * about 100 KB first), so no file storage service is needed. Its own table, so loading the course never reads it.
+ */
+export const moduleCover = pgTable("module_cover", {
+  moduleId: uuid("module_id")
+    .primaryKey()
+    .references(() => courseModule.id, { onDelete: "cascade" }),
+  contentType: text("content_type").notNull(),
+  data: bytea("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+});
+
 /** Where each student stopped in each lesson. Written from the player in Phase 3. */
 export const lessonProgress = pgTable(
   "lesson_progress",
@@ -80,8 +100,9 @@ export const lessonProgress = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.lessonId] }), index("lesson_progress_lesson_idx").on(t.lessonId)],
 );
 
-export const courseModuleRelations = relations(courseModule, ({ many }) => ({
+export const courseModuleRelations = relations(courseModule, ({ many, one }) => ({
   lessons: many(lesson),
+  cover: one(moduleCover, { fields: [courseModule.id], references: [moduleCover.moduleId] }),
 }));
 
 export const lessonRelations = relations(lesson, ({ one, many }) => ({

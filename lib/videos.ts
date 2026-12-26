@@ -2,19 +2,8 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { lesson, type VideoStatus } from "@/db/schema";
-import { getVideo, mapStatus, thumbnailUrl, type BunnyVideo } from "@/lib/bunny";
-
-/**
- * Status changes allowed when a (possibly late or out-of-order) update arrives.
- * "ready" never goes back to uploading/processing; a later "failed" can't undo "ready" either,
- * unless a new upload starts (which creates a new Bunny video id).
- */
-function canMove(from: VideoStatus, to: VideoStatus) {
-  if (from === to) return true;
-  if (from === "ready") return false;
-  if (from === "processing" && to === "uploading") return false;
-  return true;
-}
+import { getVideo, thumbnailUrl, type BunnyVideo } from "@/lib/bunny";
+import { canMove, fromBunnyStatus } from "@/lib/video-status";
 
 /**
  * Apply Bunny's view of a video to the lesson that owns it. Used by the webhook and by the admin page's
@@ -30,7 +19,7 @@ export async function syncFromBunny(videoId: string, known?: BunnyVideo): Promis
   if (!row) return null;
 
   const video = known ?? (await getVideo(videoId));
-  const next = mapStatus(video.status);
+  const next = fromBunnyStatus(video.status);
   if (!next || !canMove(row.videoStatus, next)) return row.videoStatus;
 
   await db

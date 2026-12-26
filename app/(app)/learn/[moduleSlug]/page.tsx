@@ -4,15 +4,16 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { getCourse, type CourseModule } from "@/lib/course";
-import { tierLabels } from "@/lib/course-meta";
+import { tierLabels, watchTime } from "@/lib/course-meta";
 import { mentor } from "@/lib/content";
 import { moduleDetails } from "@/lib/module-details";
 import { DEMO, demoCourse } from "@/lib/dashboard-demo";
-import { lessonNumber } from "@/components/learn/LearnUI";
-import { ScrollToCurrent } from "@/components/learn/light/LessonControls";
-import VideoRow from "@/components/learn/light/VideoRow";
-import { hours } from "@/components/learn/light/time";
-import { ArrowRight, Check, LessonArt, Lock, PlayIcon, card } from "@/components/dashboard/DashboardUI";
+import { Icon, PlayIcon, type IconName } from "@/components/kit/icons";
+import { button, card } from "@/components/kit/styles";
+import { Meter, Tag } from "@/components/kit/ui";
+import { Picture } from "@/components/learn/Art";
+import { lessonNumber, moduleInfo, nextLesson, VideoRow, watchedPct } from "@/components/learn/course-ui";
+import { ScrollToCurrent } from "@/components/learn/LessonControls";
 
 export const metadata: Metadata = { title: "Module" };
 
@@ -24,21 +25,21 @@ export default function ModulePage({ params }: PageProps<"/learn/[moduleSlug]">)
   );
 }
 
-const grid = "mx-auto grid w-full max-w-[1320px] px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-x-10 lg:px-8 xl:grid-cols-[minmax(0,1fr)_380px]";
-// The navy band runs edge to edge behind the title: a wide shadow, cut off above and below
-const band = "bg-[#0b1230] text-white shadow-[0_0_0_100vmax_#0b1230] [clip-path:inset(0_-100vmax)]";
+const grid = "mx-auto grid w-full max-w-[1240px] px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-x-10 lg:px-8 xl:grid-cols-[minmax(0,1fr)_380px]";
+// The black band runs edge to edge behind the title: a wide shadow, cut off above and below
+const band = "on-dark bg-fg text-white shadow-[0_0_0_100vmax_#0a0a0a] [clip-path:inset(0_-100vmax)]";
 
 function ModuleSkeleton() {
   return (
     <div aria-hidden className={`${grid} animate-pulse`}>
-      <div className={`${band} h-[260px] lg:col-span-2`} />
+      <div className={`${band} h-[250px] lg:col-span-2`} />
       <div className={`${card} mt-8 h-64`} />
       <div className={`${card} mt-8 hidden h-96 lg:block`} />
     </div>
   );
 }
 
-const heading = "v2-display text-[20px] font-semibold leading-tight";
+const heading = "v2-display text-[19px] font-semibold leading-tight";
 
 async function Module({ params }: { params: Promise<{ moduleSlug: string }> }) {
   const { moduleSlug } = await params;
@@ -50,35 +51,36 @@ async function Module({ params }: { params: Promise<{ moduleSlug: string }> }) {
   if (!m) notFound();
 
   const details = moduleDetails[m.slug];
-  const total = m.lessons.length;
-  const length = m.lessons.reduce((s, l) => s + (l.durationSec ?? 0), 0);
-  const facts = [total ? `${total} ${total === 1 ? "lesson" : "lessons"}` : "Coming soon", length ? `${hours(length)} of video` : null, `${tierLabels[m.minTier]} plan`].filter(Boolean);
+  // What the admin wrote for this module wins over the text in the code
+  const learn = m.outcomes.length ? m.outcomes : (details?.learn ?? []);
+  const { total, length } = moduleInfo(m);
+  const facts = [total ? `${total} ${total === 1 ? "lesson" : "lessons"}` : "Coming soon", length ? `${watchTime(length)} of video` : null, `Taught by ${mentor.name}`].filter(Boolean);
   const following = modules[mi + 1];
 
   return (
     <div className={`${grid} pb-12 lg:grid-rows-[auto_auto_1fr]`}>
-      <header className={`${band} py-8 lg:col-start-1 lg:row-start-1 lg:min-h-[260px] lg:py-12`}>
-        <p className="text-[14px] text-white/65">
+      <header className={`${band} py-7 lg:col-start-1 lg:row-start-1 lg:min-h-[250px] lg:py-9`}>
+        <Link href="/learn" className="inline-flex items-center gap-1.5 rounded text-[13px] text-white/70 transition-colors hover:text-white">
+          <Icon name="left" className="size-3.5" /> Your course
+        </Link>
+        <p className="mt-5 flex items-center gap-2.5 text-[14px] text-white/70">
           Module {mi + 1} of {modules.length}
-          {!m.published && " · Draft"}
+          {!m.published && <span className="rounded-md border border-white/40 px-1.5 text-[12px] leading-5 text-white">Draft</span>}
         </p>
-        <h1 className="v2-display mt-2 text-balance text-[30px] font-semibold leading-[1.1] sm:text-[40px]">{m.title}</h1>
-        {m.description && <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-white/80 sm:text-[18px]">{m.description}</p>}
-        <p className="mt-5 text-[14px] text-white/65">{facts.join(" · ")}</p>
-        <p className="mt-1.5 text-[14px] text-white/65">
-          Taught by <span className="text-white">{mentor.name}</span>
-        </p>
+        <h1 className="v2-display mt-1.5 text-balance text-[28px] font-semibold leading-[1.1] sm:text-[36px]">{m.title}</h1>
+        {m.description && <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-white/85">{m.description}</p>}
+        <p className="mt-4 text-[14px] text-white/70">{facts.join(" · ")}</p>
       </header>
 
-      {details && (
-        <section aria-labelledby="learn-h" className={`${card} mt-6 p-5 sm:p-7 lg:col-start-1 lg:row-start-2 lg:mt-8`}>
+      {learn.length > 0 && (
+        <section aria-labelledby="learn-h" className={`${card} mt-6 p-5 sm:p-6 lg:col-start-1 lg:row-start-2 lg:mt-8`}>
           <h2 id="learn-h" className={heading}>
             What you&apos;ll learn
           </h2>
           <ul className="mt-5 grid gap-x-8 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            {details.learn.map((t) => (
+            {learn.map((t) => (
               <li key={t} className="flex gap-3 text-[15px] leading-snug text-fg/85">
-                <Check className="mt-0.5 size-4 shrink-0 text-accent" />
+                <Icon name="check" className="mt-0.5 size-4 text-fg" stroke={1.8} />
                 {t}
               </li>
             ))}
@@ -86,8 +88,8 @@ async function Module({ params }: { params: Promise<{ moduleSlug: string }> }) {
         </section>
       )}
 
-      {/* This module's videos: starts inside the navy band and stays in view on wide screens */}
-      <div className="mt-6 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-8">
+      {/* This module's videos: starts inside the black band and stays in view on wide screens */}
+      <div className="mt-6 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-9">
         <Videos module={m} index={mi} />
       </div>
 
@@ -97,10 +99,10 @@ async function Module({ params }: { params: Promise<{ moduleSlug: string }> }) {
             This module includes
           </h2>
           <ul className="mt-4 grid gap-x-8 gap-y-3 text-[15px] text-fg/85 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <Included d="M2.5 4h11v8h-11zM7 6.3v3.4L9.8 8z">{length ? `${hours(length)} of video` : "Video lessons"}</Included>
-            <Included d="M3 4h10M3 8h10M3 12h6">Notes linked to the moment in the video</Included>
-            <Included d="M8 2.5a5.5 5.5 0 1 0 5.5 5.5M8 5v3l2 1.3M10.5 2.8l3 .2-.4 3">Carry on from where you stopped</Included>
-            <Included d="M5 2.5h6v11H5zM7.3 11.7h1.4">Watch on your phone or computer</Included>
+            <Included icon="video">{length ? `${watchTime(length)} of video` : "Video lessons"}</Included>
+            <Included icon="notes">Notes linked to the moment in the video</Included>
+            <Included icon="resume">Carry on from where you stopped</Included>
+            <Included icon="phone">Watch on your phone or computer</Included>
           </ul>
         </section>
 
@@ -136,9 +138,9 @@ async function Module({ params }: { params: Promise<{ moduleSlug: string }> }) {
           <Link href={`/learn/${following.slug}`} className="group flex items-center justify-between gap-4 border-t border-line pt-6">
             <span>
               <span className="block text-[13px] text-muted">Next module</span>
-              <span className="mt-0.5 block text-[16px] font-semibold group-hover:text-accent">{following.title}</span>
+              <span className="mt-0.5 block text-[16px] font-semibold underline-offset-4 group-hover:underline">{following.title}</span>
             </span>
-            <ArrowRight className="size-4 text-fg/50 transition-transform group-hover:translate-x-0.5" />
+            <Icon name="arrow" className="size-4 text-fg/60 transition-transform group-hover:translate-x-0.5" stroke={1.6} />
           </Link>
         )}
       </div>
@@ -146,12 +148,10 @@ async function Module({ params }: { params: Promise<{ moduleSlug: string }> }) {
   );
 }
 
-function Included({ d, children }: { d: string; children: React.ReactNode }) {
+function Included({ icon, children }: { icon: IconName; children: React.ReactNode }) {
   return (
     <li className="flex items-center gap-3">
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" className="size-[18px] shrink-0 text-fg/55" aria-hidden>
-        <path d={d} />
-      </svg>
+      <Icon name={icon} className="size-[18px] text-fg/60" />
       {children}
     </li>
   );
@@ -163,7 +163,7 @@ function Bullets({ id, title, items }: { id: string; title: string; items: strin
       <h2 id={id} className={heading}>
         {title}
       </h2>
-      <ul className="mt-4 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-fg/80 marker:text-fg/35">
+      <ul className="mt-4 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-fg/80 marker:text-fg/40">
         {items.map((t) => (
           <li key={t}>{t}</li>
         ))}
@@ -173,32 +173,25 @@ function Bullets({ id, title, items }: { id: string; title: string; items: strin
 }
 
 function Videos({ module: m, index }: { module: CourseModule; index: number }) {
-  const total = m.lessons.length;
-  const done = m.lessons.filter((l) => l.completed).length;
+  const { total, done, state } = moduleInfo(m);
+  const { lesson: next } = nextLesson(m.lessons);
   const watchable = m.lessons.filter((l) => l.access === "watch");
-  const locked = total > 0 && watchable.length === 0;
-  const finished = total > 0 && done === total;
-  // Last one started and not finished, else the first not done yet, else the first (to watch again)
-  const started = watchable.filter((l) => !l.completed && l.positionSec > 0 && l.watchedAt).sort((a, b) => b.watchedAt!.getTime() - a.watchedAt!.getTime())[0];
-  const main = started ?? watchable.find((l) => !l.completed) ?? watchable[0];
+  // The next one to watch, or the first again once everything is finished
+  const main = next ?? watchable[0];
   const shown = main ?? m.lessons[0];
   const number = shown ? lessonNumber(index, m.lessons.indexOf(shown)) : "";
+  const paid = m.lessons.some((l) => l.access === "locked");
 
   return (
-    <section aria-labelledby="videos-h" className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:border-0 lg:shadow-[0_12px_32px_-16px_rgba(11,18,48,0.25)]">
+    <section aria-labelledby="videos-h" className={`${card} flex flex-col overflow-hidden lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)]`}>
       {shown && (
-        <Link href={main ? main.href : "/billing"} className="group relative block aspect-video shrink-0 overflow-hidden rounded-t-[15px] bg-[#0b1230] text-white lg:max-h-[26svh] lg:w-full lg:border lg:border-white/15">
-          {shown.thumbnailUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- video thumbnail from the CDN, purely decorative
-            <img src={shown.thumbnailUrl} alt="" className="absolute inset-0 size-full object-cover" />
-          ) : (
-            <LessonArt number={null} seed={shown.id} />
-          )}
-          <span className="absolute inset-0 bg-[#0b1230]/45 transition-colors group-hover:bg-[#0b1230]/30" aria-hidden />
+        <Link href={main ? main.href : "/billing"} className="on-dark group relative block aspect-video shrink-0 overflow-hidden bg-fg text-white lg:max-h-[26svh] lg:w-full">
+          <Picture src={shown.thumbnailUrl ?? m.coverUrl} seed={shown.id} dark />
+          <span className="absolute inset-0 bg-black/50 transition-colors group-hover:bg-black/40" aria-hidden />
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-5 text-center">
-            <span className="grid size-14 place-items-center rounded-full bg-white text-[#0b1230]">{main ? <PlayIcon className="ml-0.5 size-5" /> : <Lock className="size-5" />}</span>
+            <span className="grid size-14 place-items-center rounded-full bg-white text-fg transition-transform group-hover:scale-105">{main ? <PlayIcon className="ml-0.5 size-5" /> : <Icon name="lock" className="size-5" />}</span>
             <span className="text-[15px] font-semibold">
-              {!main ? `See the ${tierLabels[m.minTier]} plan` : started ? `Continue lesson ${number}` : finished ? "Watch again" : `Start lesson ${number}`}
+              {!main ? `Get the ${tierLabels[m.minTier]} plan` : !next ? "Watch again" : watchedPct(next) ? `Continue lesson ${number}` : `Start lesson ${number}`}
             </span>
           </span>
         </Link>
@@ -208,12 +201,15 @@ function Videos({ module: m, index }: { module: CourseModule; index: number }) {
           <h2 id="videos-h" className="text-[15px] font-semibold">
             Videos in this module
           </h2>
-          {total > 0 && <p className="shrink-0 text-[13px] text-muted">{locked ? `${total} videos` : `${done} of ${total} done`}</p>}
+          {total > 0 && <p className="shrink-0 text-[13px] text-muted">{state === "locked" ? `${total} ${total === 1 ? "video" : "videos"}` : `${done} of ${total}`}</p>}
         </div>
-        {locked && <p className="mt-1 text-[13px] text-muted">Included in the {tierLabels[m.minTier]} plan.</p>}
-        {total > 0 && !locked && (
-          <div role="progressbar" aria-label="Module progress" aria-valuenow={Math.round((done / total) * 100)} aria-valuemin={0} aria-valuemax={100} className="mt-3 h-1 overflow-hidden rounded-full bg-surface-2">
-            <div className={`h-full rounded-full ${finished ? "bg-up" : "bg-accent"}`} style={{ width: `${(done / total) * 100}%` }} />
+        {state !== "locked" && total > 0 && <Meter value={done / total} label="Module progress" className="mt-3 h-1.5" />}
+        {paid && (
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <Tag>{tierLabels[m.minTier]} plan</Tag>
+            <Link href="/billing" className={button("primary", "sm")}>
+              See plans
+            </Link>
           </div>
         )}
       </div>
@@ -221,7 +217,7 @@ function Videos({ module: m, index }: { module: CourseModule; index: number }) {
         <ScrollToCurrent className="relative min-h-0 flex-1 overflow-y-auto">
           <ol className="py-1">
             {m.lessons.map((l, li) => (
-              <VideoRow key={l.id} lesson={l} number={lessonNumber(index, li)} current={l === main && !finished ? "next" : undefined} />
+              <VideoRow key={l.id} lesson={l} number={lessonNumber(index, li)} current={l === next ? "next" : undefined} />
             ))}
           </ol>
         </ScrollToCurrent>

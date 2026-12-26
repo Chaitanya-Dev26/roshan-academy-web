@@ -1,35 +1,23 @@
 # Remaining work
 
-Everything still open after Phases 1–6 (status on 16 Dec 2026). The details are in the linked docs; this page is the index.
+Everything still open (status on 26 Dec 2026). The details are in the linked docs; this page is the index.
 
-- **Code:** all six phases are built, tested on localhost and pushed to GitHub on `feat/p1-auth`.
-- **Original design:** saved as the tag `ui-v1`.
-- **Redesign:** happens on `feat/ui-redesign`.
+- **Code:** all six phases are built. The admin and student pages were redesigned in black and white.
+- **Branches:** the redesign is on `feat/ui-v3-light`, waiting for review. `main` is what goes live.
 - **Related docs:**
-  - `docs/launch-checklist.md`: every step to go live (43 open items)
+  - `docs/ui-redesign-monochrome.md`: what changed in the redesign, why, and every error along the way
+  - `docs/launch-checklist.md`: every step to go live (41 open items)
   - `docs/razorpay-integration.md`: payments, on hold until Roshan's KYC
   - `docs/platform-plan.md`: how the platform works and what it costs
 
 ---
 
-## 1. UI redesign (next)
+## 1. UI redesign: review
 
-The app screens look too generic ("AI-looking"), especially the admin and student pages. To redesign:
-
-| Area | Pages |
-|---|---|
-| Admin | Overview, Content (module list, module page, lesson page with video upload), Students (list, student detail) |
-| Student area | Dashboard, Course outline, Lesson player, Billing, Checkout, Account |
-| Login screens | Log in, Sign up, Forgot password, Reset password, Verify email |
-| Other | Legal pages (Terms, Privacy, Refunds, Contact), 404 and error pages, app header and user menu |
-| Landing page | Not decided whether it's included (its style was approved earlier) |
-
-**Decide before starting:**
-- what feels off
-- reference sites or apps you like
-- the order (admin and student pages first?)
-
-**After the redesign:** run `npm run test:e2e`. It checks the main journey still works, and some checks rely on button and heading text.
+- [ ] Go through the pages with `npm run dev:demo` (see `docs/ui-redesign-monochrome.md`, section 1).
+- [ ] Merge `feat/ui-v3-light` into `main`. Vercel then puts it live.
+- [ ] Remove the sample course from `npm run dev` (`lib/dashboard-demo.ts`) when it's no longer wanted. It never shows on the live site.
+- [ ] Try the site on a real phone, and in Safari.
 
 ## 2. Waiting on Roshan
 
@@ -45,12 +33,12 @@ The app screens look too generic ("AI-looking"), especially the admin and studen
 ## 3. Launch (details in `docs/launch-checklist.md`)
 
 - [ ] **Accounts:** Vercel Pro, the domain, a paid Neon plan.
-- [ ] **Neon:** production database in Singapore, migrations, a test backup restore.
-- [ ] **Vercel:** root folder `web`, Singapore region, all environment variables, the domain.
+- [ ] **Neon:** a test backup restore. (Database in Singapore, tables, plans and six draft modules: done on 26 Dec 2026.)
+- [ ] **Vercel:** environment variables (prepared in `.env.vercel`), then the domain. The region is set in `vercel.json`.
 - [ ] **Admin account:** Roshan signs up and gets made admin. Delete the test accounts.
 - [ ] **Google login:** add the production redirect address and publish the consent screen.
 - [ ] **Resend:** verify the email domain (DNS) and set `EMAIL_FROM`.
-- [ ] **Bunny:** reset the API key and token key that were pasted in chat, add the domain to Allowed domains, and set the webhook address.
+- [ ] **Bunny:** set the player colour to white, reset the API key and token key that were pasted in chat, add the domain to Allowed domains, and set the webhook address.
 - [ ] **Final check:** run the live-site checks (11 items).
 
 ## 4. Reminders for launch day

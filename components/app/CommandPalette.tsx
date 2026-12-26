@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type { SearchItem } from "@/app/api/search/route";
-import { icons } from "./icons";
+import { Icon } from "@/components/kit/icons";
+import { button } from "@/components/kit/styles";
 
 const OPEN_EVENT = "palette:open";
 
-/** Button that opens the palette (sidebar and mobile header) */
-export function SearchButton({ variant, light = false }: { variant: "sidebar" | "icon"; /** Light student area */ light?: boolean }) {
+/** Opens search. `bar` looks like a search field (top bar on wide screens), `icon` is for phones. */
+export function SearchButton({ variant }: { variant: "bar" | "icon" }) {
   // Read in the browser only; the server render assumes a Mac
   const mac = useSyncExternalStore(
     () => () => {},
@@ -18,17 +19,8 @@ export function SearchButton({ variant, light = false }: { variant: "sidebar" | 
   const open = () => window.dispatchEvent(new Event(OPEN_EVENT));
   if (variant === "icon") {
     return (
-      <button
-        type="button"
-        onClick={open}
-        aria-label="Search"
-        className={
-          light
-            ? "grid size-10 place-items-center rounded-full border border-line bg-white text-fg/70 transition-colors hover:border-line-strong hover:text-fg"
-            : "grid size-8 place-items-center rounded-md text-fg/70 transition-colors hover:bg-surface-2 hover:text-fg"
-        }
-      >
-        <icons.search />
+      <button type="button" onClick={open} aria-label="Search" className={button("quiet", "icon")}>
+        <Icon name="search" className="size-5" />
       </button>
     );
   }
@@ -36,21 +28,17 @@ export function SearchButton({ variant, light = false }: { variant: "sidebar" | 
     <button
       type="button"
       onClick={open}
-      className={
-        light
-          ? "flex h-10 w-full items-center gap-2.5 rounded-xl border border-line bg-surface-2/60 px-3 text-[14px] text-muted transition-colors hover:border-line-strong hover:bg-white hover:text-fg/80"
-          : "flex h-8 w-full items-center gap-2.5 rounded-md border border-line bg-bg px-2.5 text-[13px] text-muted transition-colors hover:border-line-strong hover:text-fg/80"
-      }
+      className="flex h-10 w-full items-center gap-2.5 rounded-lg border border-line-strong bg-surface px-3 text-[14px] text-muted transition-colors hover:border-fg/35 hover:text-fg"
     >
-      <icons.search />
+      <Icon name="search" />
       <span className="flex-1 text-left">Search</span>
-      <kbd className="font-mono text-[11px] text-muted">{mac ? "⌘K" : "Ctrl K"}</kbd>
+      <kbd className="font-sans text-[12px]">{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
   );
 }
 
 /** ⌘K / Ctrl+K: jump to any page or lesson, and for admins any student or module */
-export function CommandPalette({ light = false }: { light?: boolean }) {
+export function CommandPalette() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -105,7 +93,7 @@ export function CommandPalette({ light = false }: { light?: boolean }) {
     const t = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/search?${new URLSearchParams({ q })}`, { signal: ctrl.signal });
+        const res = await fetch(`/api/search?${new URLSearchParams({ q, ...(window.location.pathname.startsWith("/admin") ? { area: "admin" } : {}) })}`, { signal: ctrl.signal });
         if (res.ok) {
           setItems(((await res.json()) as { items: SearchItem[] }).items);
           setActive(0);
@@ -147,7 +135,7 @@ export function CommandPalette({ light = false }: { light?: boolean }) {
 
   return (
     <div
-      className={`fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[12vh] ${light ? "bg-[#0b1230]/25 backdrop-blur-[2px]" : "bg-black/60"}`}
+      className="fixed inset-0 z-[60] flex items-start justify-center bg-fg/45 px-4 pt-[12vh]"
       onMouseDown={() => setOpen(false)}
     >
       <div
@@ -155,12 +143,10 @@ export function CommandPalette({ light = false }: { light?: boolean }) {
         aria-modal="true"
         aria-label="Search"
         onMouseDown={(e) => e.stopPropagation()}
-        className={`w-full max-w-xl overflow-hidden border bg-surface ${
-          light ? "rounded-2xl border-line shadow-[0_30px_80px_-20px_rgba(16,24,40,0.35)]" : "rounded-lg border-line-strong shadow-2xl shadow-black/50"
-        }`}
+        className="w-full max-w-xl overflow-hidden rounded-2xl bg-surface shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35)]"
       >
         <div className="flex items-center gap-3 border-b border-line px-4">
-          <icons.search className="size-4 shrink-0 text-muted" />
+          <Icon name="search" className="size-4 text-muted" />
           <input
             ref={input}
             value={q}
@@ -183,16 +169,16 @@ export function CommandPalette({ light = false }: { light?: boolean }) {
             aria-expanded="true"
             aria-controls="palette-results"
             aria-activedescendant={items[active] ? `palette-${active}` : undefined}
-            placeholder="Search lessons and pages…"
-            className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
+            placeholder="Search"
+            className="h-13 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted"
           />
-          <kbd className="rounded border border-line px-1.5 py-px font-mono text-[11px] text-muted">Esc</kbd>
+          <kbd className="rounded-md border border-line-strong px-1.5 font-sans text-[12px] text-muted">Esc</kbd>
         </div>
 
         <div ref={list} id="palette-results" role="listbox" aria-label="Results" className="max-h-[50vh] overflow-y-auto p-1.5">
           {groups.map((g) => (
             <div key={g.name} role="group" aria-labelledby={`palette-g-${g.name}`}>
-              <p id={`palette-g-${g.name}`} className="px-2.5 pb-1 pt-2.5 text-[11px] font-medium text-muted">
+              <p id={`palette-g-${g.name}`} className="px-3 pb-1 pt-3 text-[12px] font-medium text-muted">
                 {g.name}
               </p>
               {g.items.map((item) => (
@@ -204,18 +190,18 @@ export function CommandPalette({ light = false }: { light?: boolean }) {
                   aria-selected={item.index === active}
                   onMouseMove={() => setActive(item.index)}
                   onClick={() => go(item)}
-                  className={`flex cursor-pointer items-center justify-between gap-4 rounded-md px-2.5 py-2 text-sm ${item.index === active ? "bg-surface-2 text-fg" : "text-fg/80"}`}
+                  className={`flex cursor-pointer items-center justify-between gap-4 rounded-lg px-3 py-2.5 text-[14px] ${item.index === active ? "bg-surface-2 text-fg" : "text-fg/80"}`}
                 >
                   <span className="truncate">{item.label}</span>
-                  {item.detail && <span className="shrink-0 truncate text-xs text-muted">{item.detail}</span>}
+                  {item.detail && <span className="shrink-0 truncate text-[13px] text-muted">{item.detail}</span>}
                 </div>
               ))}
             </div>
           ))}
-          {!loading && items.length === 0 && <p className="px-3 py-8 text-center text-sm text-muted">No results for “{q}”.</p>}
+          {!loading && items.length === 0 && <p className="px-3 py-8 text-center text-[14px] text-muted">No results for “{q}”.</p>}
         </div>
 
-        <div className="flex items-center gap-4 border-t border-line px-4 py-2 text-[11px] text-muted">
+        <div className="flex items-center gap-4 border-t border-line px-4 py-2.5 text-[12px] text-muted">
           <span>↑↓ to move</span>
           <span>Enter to open</span>
         </div>

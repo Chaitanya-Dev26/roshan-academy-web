@@ -1,7 +1,6 @@
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "@/lib/env";
-import type { VideoStatus } from "@/db/schema";
 
 /**
  * Bunny Stream API (https://bunny.net/docs/stream/). Server-only: the API key must never reach the browser.
@@ -83,31 +82,6 @@ export function signUpload(videoId: string, ttlSeconds = 6 * 60 * 60): UploadTic
   const expires = Math.floor(Date.now() / 1000) + ttlSeconds;
   const signature = createHash("sha256").update(`${libraryId}${apiKey}${expires}${videoId}`).digest("hex");
   return { endpoint: TUS_ENDPOINT, libraryId, videoId, signature, expires };
-}
-
-/**
- * Bunny's numeric video status → ours.
- * 0 Queued, 1 Processing, 2 Encoding, 3 Finished, 4 Resolution finished (first playable), 5 Failed,
- * 6 PresignedUploadStarted, 7 PresignedUploadFinished, 8 PresignedUploadFailed. Others (captions, AI…) → null.
- */
-export function mapStatus(code: number): VideoStatus | null {
-  switch (code) {
-    case 0:
-    case 1:
-    case 2:
-    case 7:
-      return "processing";
-    case 3:
-    case 4:
-      return "ready";
-    case 5:
-    case 8:
-      return "failed";
-    case 6:
-      return "uploading";
-    default:
-      return null;
-  }
 }
 
 /** Signed player links last this long. Only loading the player needs a valid link, not watching to the end. */

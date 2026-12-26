@@ -3,14 +3,15 @@
  * To remove: delete this file and app/(app)/learn/demo-actions.ts, then every line that mentions DEMO
  * (app/(app)/dashboard/page.tsx, app/(app)/progress/page.tsx, app/(app)/learn/page.tsx,
  * app/(app)/learn/[moduleSlug]/page.tsx, app/(player)/learn/[moduleSlug]/[lessonSlug]/page.tsx,
- * components/app/light/Bell.tsx).
+ * components/app/Bell.tsx).
  */
 import type { CourseLesson, CourseModule } from "@/lib/course";
 import type { Tier } from "@/lib/course-meta";
 import { curriculum } from "@/lib/content";
 
-// On only while developing (npm run dev), never on the live site
-export const DEMO = process.env.NODE_ENV === "development";
+// On only while developing with `npm run dev`. Never on the live site, and off in `npm run dev:demo`, which uses a
+// real (local) database filled with sample students instead, so the admin and student sides match.
+export const DEMO = process.env.NODE_ENV === "development" && process.env.SAMPLE_DATA !== "off";
 
 const DAY = 864e5;
 
@@ -96,7 +97,7 @@ export function demoCourse(now: Date): { modules: CourseModule[]; lessons: Cours
         moduleTitle: cm.title,
       };
     });
-    return { id: `demo-${mi}`, slug, title: cm.title, description: cm.desc, minTier: minTier[mi]!, published: true, lessons };
+    return { id: `demo-${mi}`, slug, title: cm.title, description: cm.desc, outcomes: [], coverUrl: null, minTier: minTier[mi]!, published: true, lessons };
   });
   return { modules, lessons: modules.flatMap((m) => m.lessons) };
 }

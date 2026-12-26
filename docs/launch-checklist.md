@@ -27,11 +27,11 @@ The business should own every account, with the developer added as a member. The
 
 ## 2. Database (Neon)
 
-- [ ] **D:** Create the production project in **AWS Singapore (ap-southeast-1)**, the closest region to India.
+- [x] **D:** Create the production project in **AWS Singapore (ap-southeast-1)**, the closest region to India.
 - [ ] **D:** Copy both connection strings:
   - **pooled** → `DATABASE_URL`, used by the app
   - **direct** → `DATABASE_URL_UNPOOLED`, used only for migrations
-- [ ] **D:** Create the tables from the laptop by pointing the commands at production for one run:
+- [x] **D:** Create the tables (done on 26 Dec 2026, together with the 6 plans and 6 draft modules). For later changes, run this from the laptop, pointing the commands at production for one run:
   ```bash
   DATABASE_URL="<pooled>" DATABASE_URL_UNPOOLED="<direct>" npm run db:migrate
   ```
@@ -42,9 +42,15 @@ The business should own every account, with the developer added as a member. The
 
 ## 3. Hosting (Vercel)
 
-- [ ] **D:** Import the GitHub repo and set **Root Directory = `web`**.
-- [ ] **D:** Set Settings → Functions → Region to **Singapore (sin1)**, next to the database.
-- [ ] **D:** Add the environment variables (Production):
+- [ ] **D:** Import the GitHub repo. Leave **Root Directory empty**: the repository already starts at the app.
+- [x] **D:** Region Singapore (sin1), next to the database: set in `vercel.json`.
+- [ ] **D:** Add the environment variables (Production). They're ready in `.env.vercel` on the developer's laptop, with a new login secret and the address `https://roshan-academy-web.vercel.app`:
+  1. Vercel → the project → Settings → Environment Variables.
+  2. Paste the whole contents of `.env.vercel` into the first name field. Vercel splits it into rows. Save.
+  3. Deployments → the latest one → Redeploy, or push to `main`.
+  4. With a real domain later: change `BETTER_AUTH_URL` and redeploy.
+
+  Without them the build fails with "Invalid environment variables". What each one is:
 
 | Variable | Value |
 |---|---|
@@ -88,6 +94,7 @@ The business should own every account, with the developer added as a member. The
   - the token authentication key
   - update `.env.local` and the Vercel variables
 - [ ] **D:** Security → **Allowed domains**: add `<domain>`. Remove `localhost` once development is finished.
+- [ ] **R/D:** Player → set the main colour to white. The site is black and white, and Bunny's default is orange.
 - [ ] **D:** Check that embed view token authentication is still **on**.
 - [ ] **D:** Webhook URL: `https://<domain>/api/webhooks/bunny`.
 - [ ] **R:** Upload the real lessons in Admin → Content and publish them.

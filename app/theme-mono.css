@@ -1,0 +1,85 @@
+/*
+ * The signed-in areas (admin, student, video player): strictly black, white and grey.
+ * It redefines the colour variables from globals.css, so every token class (bg-surface, text-muted, …) follows.
+ * There is no colour for "good" or "bad" on purpose: state is shown by shape (filled, half, hollow) plus words.
+ * See docs/ui-redesign-monochrome.md.
+ */
+.theme-mono {
+  --bg: #fafafa;
+  --tile: #f4f4f4;
+  --surface: #ffffff;
+  --surface-2: #f4f4f4;
+  --line: #e8e8e8;
+  --line-strong: #d4d4d4;
+  --fg: #0a0a0a;
+  --muted: #6b6b6b;
+  --accent: #0a0a0a;
+  --accent-soft: #2e2e2e;
+  --up: #0a0a0a;
+  --down: #0a0a0a;
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--fg);
+}
+html:has(.theme-mono),
+html:has(.theme-mono) body {
+  background: #fafafa;
+}
+
+.theme-mono ::selection {
+  background: #0a0a0a;
+  color: #fff;
+}
+
+/* One focus ring everywhere, only when moving by keyboard */
+.theme-mono :focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.theme-mono .on-dark :focus-visible,
+.theme-mono .on-dark:focus-visible {
+  outline-color: #fff;
+}
+/* Fields show focus with their own border */
+.theme-mono :is(input:not([type="checkbox"]), textarea, select):focus-visible {
+  outline: none;
+}
+
+/* Pictures from outside (video thumbnails, covers, profile photos) follow the theme too */
+.theme-mono .mono-img {
+  filter: grayscale(1) contrast(1.04);
+}
+
+/* Dialogs: the native element, so focus stays inside and Escape closes it */
+.kit-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  max-width: none;
+  max-height: none;
+}
+.kit-dialog::backdrop {
+  background: rgb(10 10 10 / 0.45);
+}
+.kit-dialog[open] {
+  animation: kit-dialog-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kit-dialog[open]::backdrop {
+  animation: kit-fade 0.2s ease-out;
+}
+@keyframes kit-dialog-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes kit-fade {
+  from { opacity: 0; }
+}
+html:has(.kit-dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-dialog[open],
+  .kit-dialog[open]::backdrop { animation: none; }
+}

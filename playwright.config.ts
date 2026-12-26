@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * End-to-end tests: a real browser goes through the student journey on localhost.
- *   npm run test:e2e          (uses the dev server if it's already running, otherwise starts one)
+ *   npm run test:e2e          (starts its own dev server; stop `npm run dev` first)
+ * The server must run with SAMPLE_DATA=off: the built-in sample course would hide the test's own lessons.
  *   npm run test:e2e -- --ui  (watch it step by step)
  * The tests create and then delete their own student and course module in the local database.
  */
@@ -20,9 +21,10 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], channel: process.env.PW_CHANNEL } }],
   webServer: {
     command: "npm run dev",
+    env: { SAMPLE_DATA: "off" },
     url: "http://localhost:3000/login",
     reuseExistingServer: true,
     timeout: 120_000,

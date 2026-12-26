@@ -43,6 +43,13 @@
       "when": 1797450538584,
       "tag": "0005_lesson_resources",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798289345083,
+      "tag": "0006_module_cover_outcomes",
+      "breakpoints": true
     }
   ]
 }
