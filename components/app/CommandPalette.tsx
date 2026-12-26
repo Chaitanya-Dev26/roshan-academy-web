@@ -75,7 +75,8 @@ export function CommandPalette() {
   // Reset and focus on open; give focus back on close
   useEffect(() => {
     if (open) {
-      requestAnimationFrame(() => input.current?.focus());
+      // Right away: a moment later, and the first letters typed after ⌘K would be lost
+      input.current?.focus();
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "";

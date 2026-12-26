@@ -20,6 +20,12 @@ export function uniqueSlug(title: string, taken: Iterable<string>, fallback = "l
   }
 }
 
+/** Was this address made from this title, rather than typed by hand? "price-action-2" counts for "Price Action", "price-action-2025" doesn't. */
+export function madeFrom(slug: string, title: string, fallback = "lesson") {
+  const base = slugify(title) || fallback;
+  return slug === base || (slug.startsWith(`${base.slice(0, 76)}-`) && /^\d{1,2}$/.test(slug.slice(base.slice(0, 76).length + 1)));
+}
+
 /** A lesson title from a file name: "03 - reading_a_candlestick.mp4" → "Reading a candlestick" */
 export function titleFromFile(name: string) {
   let t = name.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/_+/g, " ");

@@ -8,6 +8,7 @@ import { DEMO, demoCourse } from "@/lib/dashboard-demo";
 import { Icon, PlayIcon } from "@/components/kit/icons";
 import { card, h2 } from "@/components/kit/styles";
 import { Card, Empty, Meter, Page, PageSkeleton, Status, type StatusState } from "@/components/kit/ui";
+import AdminStrip from "@/components/learn/AdminStrip";
 import { Picture } from "@/components/learn/Art";
 import { lessonNumber, moduleInfo, nextLesson, watchedPct } from "@/components/learn/course-ui";
 
@@ -26,39 +27,50 @@ const grid = "grid gap-5 sm:grid-cols-2 lg:grid-cols-3";
 
 async function Course() {
   const user = await requireUser("/learn");
-  const real = await getCourse(user.id, user.role === "admin");
+  const isAdmin = user.role === "admin";
+  const real = await getCourse(user.id, isAdmin);
   // MOCK DATA while previewing the design (see lib/dashboard-demo.ts)
   const { modules, lessons } = DEMO ? demoCourse(new Date()) : real;
   const length = lessons.reduce((s, l) => s + (l.durationSec ?? 0), 0);
   const { lesson: resume } = nextLesson(lessons);
 
+  const strip = isAdmin && !DEMO && (
+    <AdminStrip edit={{ href: "/admin/content", label: "Edit modules" }}>This is how students see your course. For you, every plan is unlocked.</AdminStrip>
+  );
+
   if (modules.length === 0) {
     return (
-      <Page title="Your course">
-        <Card>
-          <Empty icon="course" title="The first lessons are on their way">
-            They show up here as soon as they&apos;re ready.
-          </Empty>
-        </Card>
-      </Page>
+      <>
+        {strip}
+        <Page title="Your course">
+          <Card>
+            <Empty icon="course" title="The first lessons are on their way">
+              They show up here as soon as they&apos;re ready.
+            </Empty>
+          </Card>
+        </Page>
+      </>
     );
   }
   return (
-    <Page title="Your course" subtitle={[plural(modules.length, "module"), plural(lessons.length, "lesson"), length ? `${watchTime(length)} of video` : null].filter(Boolean).join(" · ")}>
-      <div className="space-y-9">
-        {resume && <Resume lesson={resume} modules={modules} firstTime={!lessons.some((l) => l.completed)} />}
-        <section aria-labelledby="modules-h">
-          <h2 id="modules-h" className={h2}>
-            All modules
-          </h2>
-          <ol className={`mt-4 ${grid}`}>
-            {modules.map((m, i) => (
-              <ModuleCard key={m.id} module={m} index={i} />
-            ))}
-          </ol>
-        </section>
-      </div>
-    </Page>
+    <>
+      {strip}
+      <Page title="Your course" subtitle={[plural(modules.length, "module"), plural(lessons.length, "lesson"), length ? `${watchTime(length)} of video` : null].filter(Boolean).join(" · ")}>
+        <div className="space-y-9">
+          {resume && <Resume lesson={resume} modules={modules} firstTime={!lessons.some((l) => l.completed)} />}
+          <section aria-labelledby="modules-h">
+            <h2 id="modules-h" className={h2}>
+              All modules
+            </h2>
+            <ol className={`mt-4 ${grid}`}>
+              {modules.map((m, i) => (
+                <ModuleCard key={m.id} module={m} index={i} />
+              ))}
+            </ol>
+          </section>
+        </div>
+      </Page>
+    </>
   );
 }
 
@@ -83,7 +95,7 @@ function Resume({ lesson: l, modules, firstTime }: { lesson: CourseLesson; modul
           </span>
           <span className="min-w-0 flex-1">
             <span className="line-clamp-2 text-[15px] font-semibold leading-snug">
-              <span className="mr-1.5 font-normal text-muted">{lessonNumber(mi, modules[mi]!.lessons.indexOf(l))}</span>
+              <span className="mr-0.5 font-normal text-muted">{lessonNumber(mi, modules[mi]!.lessons.indexOf(l))} </span>
               {l.title}
             </span>
             <span className="mt-1 block truncate text-[13px] text-muted">{l.durationSec ? (pct ? `${watchTime(l.durationSec - l.positionSec)} left` : watchTime(l.durationSec)) : modules[mi]!.title}</span>
@@ -115,10 +127,7 @@ function ModuleCard({ module: m, index }: { module: CourseModule; index: number 
         </span>
         <span className="flex flex-1 flex-col p-5">
           <span className="flex items-center justify-between gap-3 text-[13px] text-muted">
-            <span className="whitespace-nowrap">
-              Module {index + 1}
-              {!m.published && " · Draft"}
-            </span>
+            <span className="whitespace-nowrap">Module {index + 1}</span>
             {mark ? (
               <Status state={mark.state}>{mark.label}</Status>
             ) : (

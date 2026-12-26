@@ -6,7 +6,7 @@ Everything still open (status on 26 Dec 2026). The details are in the linked doc
 - **Branches:** the redesign is on `feat/ui-v3-light`, waiting for review. `main` is what goes live.
 - **Related docs:**
   - `docs/ui-redesign-monochrome.md`: what changed in the redesign, why, and every error along the way
-  - `docs/launch-checklist.md`: every step to go live (41 open items)
+  - `docs/launch-checklist.md`: every step to go live (42 open items)
   - `docs/razorpay-integration.md`: payments, on hold until Roshan's KYC
   - `docs/platform-plan.md`: how the platform works and what it costs
 
@@ -15,7 +15,8 @@ Everything still open (status on 26 Dec 2026). The details are in the linked doc
 ## 1. UI redesign: review
 
 - [ ] Go through the pages with `npm run dev:demo` (see `docs/ui-redesign-monochrome.md`, section 1).
-- [ ] Merge `feat/ui-v3-light` into `main`. Vercel then puts it live.
+- [ ] Update the live database first: migrations `0007` and `0008` (`docs/launch-checklist.md`, step 2).
+- [ ] Then merge `feat/ui-v3-light` into `main`. Vercel puts it live.
 - [ ] Remove the sample course from `npm run dev` (`lib/dashboard-demo.ts`) when it's no longer wanted. It never shows on the live site.
 - [ ] Try the site on a real phone, and in Safari.
 
@@ -28,7 +29,7 @@ Everything still open (status on 26 Dec 2026). The details are in the linked doc
 - [ ] **Business details:** name, email, phone, address, and the city for court jurisdiction. They go in `lib/content.ts` → `business`; right now they're placeholders.
 - [ ] **Social links:** YouTube, Instagram, Telegram, X. They go in `lib/content.ts` → `footer`.
 - [ ] **Landing page content:** copy, photos, results and testimonials. Everything in `lib/content.ts` is placeholder.
-- [ ] **Real lessons:** he uploads and publishes them in Admin → Content.
+- [ ] **Real lessons:** he uploads and publishes them in Admin → Modules. How: `docs/ui-redesign-monochrome.md`, "How to make a module".
 
 ## 3. Launch (details in `docs/launch-checklist.md`)
 

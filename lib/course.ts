@@ -1,11 +1,12 @@
 import "server-only";
 import { cache } from "react";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, or } from "drizzle-orm";
 import { db } from "@/db";
 import { courseModule, lesson, lessonProgress } from "@/db/schema";
 import { getAccess } from "@/lib/access";
 import { lessonAccess, type Access, type LessonAccess } from "@/lib/access-rules";
-import type { Tier, VideoStatus } from "@/lib/course-meta";
+import { lines, type Tier, type VideoStatus } from "@/lib/course-meta";
+import { goesLive } from "@/lib/lesson-state";
 
 export type CourseLesson = {
   id: string;
@@ -14,7 +15,10 @@ export type CourseLesson = {
   description: string;
   href: string;
   durationSec: number | null;
+  /** The lesson's own picture, else a frame from its video */
   thumbnailUrl: string | null;
+  /** The same in a small size, for lists */
+  thumbnailSmallUrl: string | null;
   bunnyVideoId: string | null;
   videoStatus: VideoStatus;
   isFreePreview: boolean;
@@ -35,41 +39,46 @@ export type CourseModule = {
   slug: string;
   title: string;
   description: string;
-  /** "What you'll learn", when the admin has written it */
+  /** The longer parts of the module's page. Empty when the admin hasn't written them. */
   outcomes: string[];
-  /** The module's own picture, else the first lesson's video thumbnail */
+  about: string[];
+  requirements: string[];
+  audience: string[];
+  /** The module's own picture, behind the title on its page */
+  pictureUrl: string | null;
+  /** The picture on cards: its own, else its first lesson's */
   coverUrl: string | null;
   minTier: Tier;
   published: boolean;
+  /** For an admin who has the module open: how many of its sub modules students don't see */
+  hidden?: number;
   lessons: CourseLesson[];
 };
 
 export type Course = { access: Access; modules: CourseModule[]; lessons: CourseLesson[] };
 
-/** Address of a module's cover picture; `v` changes with every new picture, so browsers never show an old one */
+/** Addresses of the pictures in our own database; `v` changes with every new picture, so browsers never show an old one */
 export const coverUrl = (moduleId: string, updatedAt: Date) => `/api/covers/${moduleId}?v=${updatedAt.getTime()}`;
-
-/** One item per line, blank lines dropped */
-export const lines = (text: string) =>
-  text
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
+export const lessonCoverUrl = (lessonId: string, updatedAt: Date, small = false) => `/api/covers/lesson/${lessonId}?${small ? "small=1&" : ""}v=${updatedAt.getTime()}`;
 
 /**
- * The course as this viewer sees it: modules and lessons in order, each lesson marked watch/locked, with the
- * viewer's progress. Drafts are left out unless the viewer is an admin. Deduped per request.
+ * The course as students see it: what's live, in order, each lesson marked watch/locked, with the viewer's progress.
+ * An admin gets the same, with everything unlocked, and can also look at a page that's still hidden: pass the module
+ * and lesson that are open, and they're in it as if they were live. Anything without a title yet is always left out.
+ * Deduped per request.
  */
-export const getCourse = cache(async (userId: string, isAdmin: boolean): Promise<Course> => {
+export const getCourse = cache(async (userId: string, isAdmin: boolean, moduleSlug?: string, lessonSlug?: string): Promise<Course> => {
+  const looking = isAdmin && moduleSlug !== undefined;
   const [access, mods, progress] = await Promise.all([
     getAccess(userId),
     db.query.courseModule.findMany({
-      where: isAdmin ? undefined : eq(courseModule.published, true),
-      orderBy: [asc(courseModule.position)],
+      where: looking ? or(eq(courseModule.published, true), eq(courseModule.slug, moduleSlug)) : eq(courseModule.published, true),
+      orderBy: [asc(courseModule.position), asc(courseModule.createdAt)],
       with: {
         lessons: {
-          where: isAdmin ? undefined : eq(lesson.published, true),
-          orderBy: [asc(lesson.position)],
+          where: looking ? undefined : eq(lesson.published, true),
+          orderBy: [asc(lesson.position), asc(lesson.createdAt)],
+          with: { cover: { columns: { updatedAt: true } } },
         },
         cover: { columns: { updatedAt: true } },
       },
@@ -83,8 +92,13 @@ export const getCourse = cache(async (userId: string, isAdmin: boolean): Promise
   const byLesson = new Map(progress.map((p) => [p.lessonId, p]));
   const modules: CourseModule[] = [];
   for (const m of mods) {
+    if (!m.title) continue;
+    const isOpen = looking && m.slug === moduleSlug;
+    // A hidden module shows what publishing it would bring
+    const live = new Set((m.published ? m.lessons.filter((l) => l.published) : goesLive(m.lessons.map((l) => ({ ...l, status: l.videoStatus })))).map((l) => l.id));
     const lessons: CourseLesson[] = [];
     for (const l of m.lessons) {
+      if (!l.title || !(live.has(l.id) || (isOpen && l.slug === lessonSlug))) continue;
       const a = lessonAccess({ isAdmin, tier: access.tier, module: m, lesson: l });
       if (a === "hidden") continue;
       const p = byLesson.get(l.id);
@@ -95,7 +109,8 @@ export const getCourse = cache(async (userId: string, isAdmin: boolean): Promise
         description: l.description,
         href: `/learn/${m.slug}/${l.slug}`,
         durationSec: l.durationSec,
-        thumbnailUrl: l.thumbnailUrl,
+        thumbnailUrl: l.cover ? lessonCoverUrl(l.id, l.cover.updatedAt) : l.thumbnailUrl,
+        thumbnailSmallUrl: l.cover ? lessonCoverUrl(l.id, l.cover.updatedAt, true) : l.thumbnailUrl,
         bunnyVideoId: l.bunnyVideoId,
         videoStatus: l.videoStatus,
         isFreePreview: l.isFreePreview,
@@ -109,15 +124,21 @@ export const getCourse = cache(async (userId: string, isAdmin: boolean): Promise
         moduleTitle: m.title,
       });
     }
+    const pictureUrl = m.cover ? coverUrl(m.id, m.cover.updatedAt) : null;
     modules.push({
       id: m.id,
       slug: m.slug,
       title: m.title,
       description: m.description,
       outcomes: lines(m.outcomes),
-      coverUrl: m.cover ? coverUrl(m.id, m.cover.updatedAt) : (lessons.find((l) => l.thumbnailUrl)?.thumbnailUrl ?? null),
+      about: lines(m.about),
+      requirements: lines(m.requirements),
+      audience: lines(m.audience),
+      pictureUrl,
+      coverUrl: pictureUrl ?? lessons.find((l) => l.thumbnailUrl)?.thumbnailUrl ?? null,
       minTier: m.minTier,
       published: m.published,
+      ...(isOpen && { hidden: m.lessons.filter((l) => !live.has(l.id)).length }),
       lessons,
     });
   }

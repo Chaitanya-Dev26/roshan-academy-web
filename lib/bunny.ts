@@ -64,6 +64,17 @@ export async function deleteVideo(videoId: string) {
   }
 }
 
+/**
+ * The picture the player shows before a video starts: ours, or with `null` a frame from the video again
+ * (https://bunny.net/docs/api-reference/stream/manage-videos/set-thumbnail.md).
+ */
+export async function setVideoPicture(videoId: string, picture: Buffer | null) {
+  const { libraryId } = config();
+  const path = `/library/${libraryId}/videos/${encodeURIComponent(videoId)}/thumbnail`;
+  if (picture) await request(path, { method: "POST", body: new Uint8Array(picture), headers: { "Content-Type": "application/octet-stream" } });
+  else await request(`${path}?thumbnailUrl=thumbnail_3.jpg`, { method: "POST" });
+}
+
 export type UploadTicket = {
   endpoint: string;
   libraryId: string;
@@ -93,9 +104,9 @@ export const EMBED_TTL_SECONDS = 60 * 60;
  * settings), the link carries token = SHA256(tokenKey + videoId + expires) in hex, so a copied link stops
  * working when it expires. Only call this after checking the viewer may watch the lesson.
  */
-export function embedUrl(videoId: string, { startSec = 0 }: { startSec?: number } = {}) {
+export function embedUrl(videoId: string, { startSec = 0, autoplay = false }: { startSec?: number; autoplay?: boolean } = {}) {
   const { libraryId } = config();
-  const params = new URLSearchParams({ autoplay: "false", preload: "true", rememberPosition: "false" });
+  const params = new URLSearchParams({ autoplay: String(autoplay), preload: "true", rememberPosition: "false" });
   if (startSec > 0) params.set("t", String(Math.floor(startSec)));
   const key = env.BUNNY_STREAM_TOKEN_KEY;
   if (key) {

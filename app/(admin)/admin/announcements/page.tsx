@@ -35,7 +35,7 @@ async function Announcements() {
         <Card id="posted-h" title="Posted" className="max-lg:order-2" flush>
           {items.length === 0 ? (
             <Empty icon="announce" title="Nothing posted yet">
-              Tell students about new lessons, live sessions or holidays.
+              Tell students about new videos, live sessions or holidays.
             </Empty>
           ) : (
             <ul className="divide-y divide-line">

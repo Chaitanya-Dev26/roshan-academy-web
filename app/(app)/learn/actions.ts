@@ -35,7 +35,9 @@ export async function completeAndNext(lessonId: string) {
   await markComplete(user.id, lessonId, true);
   // The next lesson is worked out here, not taken from the page, so the redirect only goes to real lessons
   const { lessons } = await getCourse(user.id, user.role === "admin");
-  const next = lessons[lessons.findIndex((l) => l.id === lessonId) + 1];
+  const at = lessons.findIndex((l) => l.id === lessonId);
+  // Not in there: an admin is looking at one that's still hidden
+  const next = at >= 0 ? lessons[at + 1] : undefined;
   if (next) redirect(next.href);
   refresh();
 }

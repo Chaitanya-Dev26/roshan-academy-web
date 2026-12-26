@@ -17,14 +17,6 @@ export const tierLabels: Record<Tier, string> = {
   mentorship: "Mentorship",
 };
 
-export const videoStatusLabels: Record<VideoStatus, string> = {
-  none: "No video",
-  uploading: "Uploading",
-  processing: "Processing",
-  ready: "Ready",
-  failed: "Failed",
-};
-
 /** "Price Action: Part 1" → "price-action-part-1" */
 export function slugify(input: string) {
   return input
@@ -37,6 +29,13 @@ export function slugify(input: string) {
 }
 
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** One item per line, blank lines dropped */
+export const lines = (text: string) =>
+  text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
 
 export function formatDuration(totalSec: number | null | undefined) {
   if (!totalSec || totalSec < 1) return "—";

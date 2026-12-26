@@ -2,34 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { clearFinished, isSending, pauseUpload, removeUpload, resumeUpload, timeLeft, useUploads, type UploadItem } from "@/lib/uploads";
+import { clearFinished, giveUpUpload, isSending, pauseUpload, removeUpload, resumeUpload, timeLeft, uploadLine, useOtherUploads, type UploadItem } from "@/lib/uploads";
 import { ConfirmModal } from "@/components/kit/Modal";
 import { Icon, type IconName } from "@/components/kit/icons";
 import { button } from "@/components/kit/styles";
 import { Meter, StatusMark } from "@/components/kit/ui";
 
 function line(i: UploadItem) {
-  switch (i.phase) {
-    case "waiting":
-      return "Waiting";
-    case "uploading":
-      return [`Uploading ${Math.floor(i.pct)}%`, timeLeft(i.left)].filter(Boolean).join(" · ");
-    case "paused":
-      return `Paused at ${Math.floor(i.pct)}%`;
-    case "processing":
-      return i.pct > 0 ? `Preparing the video ${Math.floor(i.pct)}%` : "Preparing the video";
-    case "ready":
-      return "Ready to publish";
-    case "failed":
-      return "This video couldn't be prepared. Try exporting it as MP4 and upload it again.";
-    case "stopped":
-      return i.error ?? "Stopped";
-  }
+  if (i.phase === "uploading") return [uploadLine(i), timeLeft(i.left)].filter(Boolean).join(" · ");
+  if (i.phase === "failed") return "This video couldn't be prepared. Export it as an MP4 and upload it again.";
+  return i.error ?? uploadLine(i);
 }
 
-/** Uploads in progress, at the bottom right of every admin page */
+/** Uploads in progress, at the bottom right of every admin page. A module's own page shows them in its list instead. */
 export default function UploadTray() {
-  const items = useUploads();
+  const items = useOtherUploads();
   const [open, setOpen] = useState(true);
   const [removing, setRemoving] = useState<UploadItem | null>(null);
   if (items.length === 0) return null;
@@ -109,9 +96,9 @@ export default function UploadTray() {
       <ConfirmModal
         open={removing !== null}
         onClose={() => setRemoving(null)}
-        confirm={{ title: "Cancel this upload?", body: `“${removing?.title ?? ""}” stays in your content as a draft without a video.`, label: "Cancel upload", cancel: "Keep uploading" }}
+        confirm={{ title: "Cancel this upload?", body: removing?.replaces ? `“${removing.title}” keeps the video it has now.` : `“${removing?.title ?? ""}” stays, without a video.`, label: "Cancel upload", cancel: "Keep uploading" }}
         onConfirm={() => {
-          if (removing) removeUpload(removing.lessonId);
+          if (removing) void giveUpUpload(removing.lessonId);
           setRemoving(null);
         }}
       />

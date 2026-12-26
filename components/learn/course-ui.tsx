@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CourseLesson, CourseModule } from "@/lib/course";
 import { tierLabels, watchTime } from "@/lib/course-meta";
 import { Icon, PlayIcon } from "@/components/kit/icons";
+import { Picture } from "./Art";
 
 /** Lessons and modules as students see them (server components) */
 
@@ -59,13 +60,24 @@ export function LessonMark({ lesson: l, current = false }: { lesson: CourseLesso
 }
 
 /** One video in the list beside the player or on a module's page */
-export function VideoRow({ lesson: l, number, current }: { lesson: CourseLesson; number: string; /** "playing" in the player, "next" for the video to continue with on a module's page */ current?: "playing" | "next" }) {
+export function VideoRow({
+  lesson: l,
+  number,
+  current,
+  picture = false,
+}: {
+  lesson: CourseLesson;
+  number: string;
+  /** "playing" in the player, "next" for the video to continue with on a module's page */
+  current?: "playing" | "next";
+  /** With its small picture (a drawing when it has none) */
+  picture?: boolean;
+}) {
   const pct = watchedPct(l);
   const meta = [
     l.videoStatus !== "ready" ? "Coming soon" : l.durationSec ? watchTime(l.durationSec) : null,
     pct > 0 ? `${pct}% watched` : null,
     l.isFreePreview ? "Free preview" : null,
-    l.published ? null : "Draft",
   ].filter(Boolean);
   return (
     <li>
@@ -77,9 +89,14 @@ export function VideoRow({ lesson: l, number, current }: { lesson: CourseLesson;
       >
         {current && <span className="absolute inset-y-0 left-0 w-[3px] bg-fg" aria-hidden />}
         <LessonMark lesson={l} current={Boolean(current)} />
+        {picture && (
+          <span className={`relative block aspect-video w-[72px] shrink-0 overflow-hidden rounded-md ${l.access === "locked" ? "opacity-60" : ""}`}>
+            <Picture src={l.thumbnailSmallUrl} seed={l.id} />
+          </span>
+        )}
         <span className="min-w-0 flex-1 pt-0.5">
-          <span className={`block text-[14px] leading-snug underline-offset-4 group-hover:underline ${current ? "font-semibold" : "font-medium"} ${l.access === "locked" ? "text-fg/65" : ""}`}>
-            <span className="mr-1.5 inline-block font-normal text-muted">{number}</span>
+          <span className={`block break-words text-[14px] leading-snug underline-offset-4 group-hover:underline ${current ? "font-semibold" : "font-medium"} ${l.access === "locked" ? "text-fg/65" : ""}`}>
+            <span className="mr-0.5 font-normal text-muted">{number} </span>
             {l.title}
           </span>
           {meta.length > 0 && <span className="mt-1 block text-[13px] text-muted">{meta.join(" · ")}</span>}

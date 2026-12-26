@@ -8,6 +8,7 @@
 import type { CourseLesson, CourseModule } from "@/lib/course";
 import type { Tier } from "@/lib/course-meta";
 import { curriculum } from "@/lib/content";
+import { moduleDetails } from "@/lib/module-details";
 
 // On only while developing with `npm run dev`. Never on the live site, and off in `npm run dev:demo`, which uses a
 // real (local) database filled with sample students instead, so the admin and student sides match.
@@ -84,6 +85,7 @@ export function demoCourse(now: Date): { modules: CourseModule[]; lessons: Cours
         href: `/learn/${slug}/lesson-${li + 1}`,
         durationSec,
         thumbnailUrl: null,
+        thumbnailSmallUrl: null,
         bunnyVideoId: null,
         videoStatus: "ready",
         isFreePreview: false,
@@ -97,7 +99,22 @@ export function demoCourse(now: Date): { modules: CourseModule[]; lessons: Cours
         moduleTitle: cm.title,
       };
     });
-    return { id: `demo-${mi}`, slug, title: cm.title, description: cm.desc, outcomes: [], coverUrl: null, minTier: minTier[mi]!, published: true, lessons };
+    const texts = moduleDetails[slug];
+    return {
+      id: `demo-${mi}`,
+      slug,
+      title: cm.title,
+      description: cm.desc,
+      outcomes: texts?.learn ?? [],
+      about: texts?.about ?? [],
+      requirements: texts?.before ?? [],
+      audience: texts?.audience ?? [],
+      pictureUrl: null,
+      coverUrl: null,
+      minTier: minTier[mi]!,
+      published: true,
+      lessons,
+    };
   });
   return { modules, lessons: modules.flatMap((m) => m.lessons) };
 }

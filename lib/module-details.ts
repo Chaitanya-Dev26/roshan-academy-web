@@ -1,6 +1,6 @@
 /**
- * The longer text on each module's page, by module slug. DRAFT COPY: Roshan should check it.
- * A module without an entry here still works: its page shows the description and videos only.
+ * Starting texts for the first six modules, by address. DRAFT COPY: Roshan should check it.
+ * Only for the seed scripts and the sample course: the site shows what's in the database, edited in the admin.
  */
 export type ModuleDetails = {
   learn: string[];

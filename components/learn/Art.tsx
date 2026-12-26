@@ -1,3 +1,7 @@
+"use client";
+
+import Photo from "@/components/kit/Photo";
+
 /**
  * The drawing shown where there's no picture yet: a quiet candlestick chart, hollow candles for up and solid ones
  * for down, so it needs no colour. The same seed always draws the same chart.
@@ -51,15 +55,8 @@ function Drawing({ seed, number, dark }: { seed: string; number: string | null; 
   );
 }
 
-/** Fills its parent (which needs `relative`) with the picture, or with the drawing when there isn't one */
+/** Fills its parent (which needs `relative`) with the picture, or with the drawing while there isn't one */
 export function Picture({ src, seed, number = null, dark = false, className = "" }: { src: string | null; seed: string; number?: string | null; dark?: boolean; className?: string }) {
-  return src ? (
-    // eslint-disable-next-line @next/next/no-img-element -- video thumbnail from the CDN or a cover from our own database, purely decorative
-    <img src={src} alt="" className={`mono-img absolute inset-0 size-full object-cover ${className}`} />
-  ) : (
-    <Drawing seed={seed} number={number} dark={dark} />
-  );
+  const drawing = <Drawing seed={seed} number={number} dark={dark} />;
+  return src ? <Photo key={src} src={src} className={`${dark ? "bg-[#161616]" : "bg-[#ececec]"} ${className}`} instead={drawing} /> : drawing;
 }
-
-/** A module's drawing: "01", "02", … */
-export const ModuleArt = ({ number, seed }: { number: number; seed: string }) => <Drawing seed={seed} number={String(number).padStart(2, "0")} dark={false} />;

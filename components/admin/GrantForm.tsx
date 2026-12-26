@@ -1,16 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
 import type { FormState } from "@/app/(admin)/admin/content/actions";
 import { tierLabels, tiers } from "@/lib/course-meta";
+import { useServerForm } from "@/lib/reach";
 import { Button, Select, TextField } from "@/components/kit/controls";
 import { Notice } from "@/components/kit/ui";
 
 /** Give a student a plan without payment */
 export function GrantForm({ action, hasGrant }: { action: (s: FormState, f: FormData) => Promise<FormState>; hasGrant: boolean }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const { state, pending, onSubmit } = useServerForm(action, { clear: true });
   return (
-    <form action={formAction} className="space-y-5">
+    <form onSubmit={onSubmit} className="space-y-5">
       {state?.error && !pending && <Notice tone="error">{state.error}</Notice>}
       {/* Hidden again once the access is removed */}
       {state?.saved && hasGrant && !pending && <Notice tone="success">Access given.</Notice>}

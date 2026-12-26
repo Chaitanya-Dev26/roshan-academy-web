@@ -14,6 +14,8 @@ const variants = {
   quiet: "text-fg/70 hover:bg-surface-2 hover:text-fg",
   /** On black panels */
   inverse: "on-dark bg-white text-fg hover:bg-white/85",
+  /** On black panels and dark pictures, beside or instead of the white one */
+  outline: "on-dark border border-white/40 bg-black/30 text-white hover:border-white hover:bg-black/50",
 } as const;
 
 const sizes = {

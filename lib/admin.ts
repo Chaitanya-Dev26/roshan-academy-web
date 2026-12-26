@@ -4,7 +4,9 @@ import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, max, ne, or, sq
 import { db } from "@/db";
 import { announcement, courseModule, lesson, lessonProgress, moduleCover, payment, plan, subscription, user } from "@/db/schema";
 import { isLive } from "@/lib/access-rules";
+import { coverUrl, lessonCoverUrl } from "@/lib/course";
 import { bunnyEnabled, razorpayEnabled } from "@/lib/env";
+import { needOf, type Need } from "@/lib/lesson-state";
 import { accessByUser, endsSoon, matches, perMonth, studentFilters, subState, SOON_DAYS, type StudentFilter, type SubState } from "@/lib/subscribers";
 import { lastWeeks, perWeek } from "@/lib/weeks";
 
@@ -107,37 +109,58 @@ export async function overview(now: Date) {
   };
 }
 
-export type Todo = { key: string; title: string; detail: string; href: string; action: string };
+export type Todo = {
+  key: string;
+  title: string;
+  detail: string;
+  href: string;
+  action: string;
+  /** Uploads the server only knows as unfinished: not a problem while this browser is still sending them */
+  uploads?: string[];
+};
 
 /** Things that need the admin, most urgent first. Empty when all is well. */
 export async function needsAttention(now: Date): Promise<Todo[]> {
   const [subs, lessons] = await Promise.all([
     allSubs(),
     db
-      .select({ id: lesson.id, moduleId: lesson.moduleId, title: lesson.title, status: lesson.videoStatus, published: lesson.published, modulePublished: courseModule.published })
+      .select({ id: lesson.id, moduleId: lesson.moduleId, title: lesson.title, moduleTitle: courseModule.title, status: lesson.videoStatus, next: lesson.nextVideoStatus, published: lesson.published, modulePublished: courseModule.published })
       .from(lesson)
       .innerJoin(courseModule, eq(courseModule.id, lesson.moduleId))
       .orderBy(asc(courseModule.position), asc(lesson.position)),
   ]);
   const todos: Todo[] = [];
   const people = (n: number) => `${n} ${n === 1 ? "student" : "students"}`;
-  const things = (n: number) => `${n} ${n === 1 ? "lesson" : "lessons"}`;
-  const add = (key: string, found: typeof lessons, title: string, detail: string, action: string) => {
+  /** Opens the sub module when there's only one, its module when they're all in the same one, else the list of modules */
+  const add = (need: Need, one: string, many: string, detail: string, action: string) => {
+    const found = lessons.filter((l) => needOf(l, l.modulePublished) === need);
     const first = found[0];
-    if (first) todos.push({ key, title, detail: found.length === 1 ? `“${first.title}”. ${detail}` : detail, href: found.length === 1 ? `/admin/content/${first.moduleId}/${first.id}` : "/admin/content", action });
+    if (!first) return;
+    const home = `/admin/content/${first.moduleId}`;
+    const [href, where] =
+      found.length === 1 ? [`${home}/${first.id}`, `“${first.title || "Untitled"}”. `] : found.every((l) => l.moduleId === first.moduleId) ? [home, `In ${first.moduleTitle || "an untitled module"}. `] : ["/admin/content", ""];
+    todos.push({ key: need, title: found.length === 1 ? one : `${found.length} ${many}`, detail: where + detail, href, action, ...(need === "stuck" && { uploads: found.map((l) => l.id) }) });
   };
 
   const problems = subs.filter((s) => s.provider === "razorpay" && subState(s, now) === "problem");
   if (problems.length) todos.push({ key: "pay", title: `Payment failed for ${people(problems.length)}`, detail: "Their renewal didn't go through, so they may lose access.", href: "/admin/subscriptions?show=problem", action: "See who" });
 
-  const failed = lessons.filter((l) => l.status === "failed");
-  add("failed", failed, `${things(failed.length)} with a video that failed`, "Upload the video again.", "Fix");
-  const stuck = lessons.filter((l) => l.status === "uploading");
-  add("stuck", stuck, `${things(stuck.length)} with an unfinished upload`, "Choose the same file again to continue.", "Continue");
-  const empty = lessons.filter((l) => l.published && l.modulePublished && l.status === "none");
-  add("empty", empty, `${things(empty.length)} live without a video`, "Students see “Video coming soon”.", "Add video");
-  const ready = lessons.filter((l) => !l.published && l.status === "ready");
-  add("ready", ready, `${things(ready.length)} ready to publish`, "The video is ready, but students can't see it yet.", "Publish");
+  add("failed", "A video failed", "videos failed", "Upload it again.", "Fix");
+  add("stuck", "An upload isn't finished", "uploads aren't finished", "Choose the same file again to continue.", "Continue");
+  add("empty", "Live without a video", "sub modules are live without a video", "Students see “Video coming soon”.", "Add video");
+  add("ready", "A finished video is still hidden", "finished videos are still hidden", "Students can't see it yet.", "Publish");
+
+  // Hidden modules that have something to show
+  const waiting = new Map(lessons.filter((l) => !l.modulePublished && l.status === "ready").map((l) => [l.moduleId, l.moduleTitle || "Untitled module"]));
+  const [first] = waiting;
+  if (first)
+    todos.push({
+      key: "hidden",
+      title: waiting.size === 1 ? `“${first[1]}” is still hidden` : `${waiting.size} modules are still hidden`,
+      detail: `${waiting.size === 1 ? "Its" : "Their"} videos are ready, but students can't see them yet.`,
+      href: waiting.size === 1 ? `/admin/content/${first[0]}` : "/admin/content",
+      action: "Open",
+    });
 
   const ending = [...accessByUser(subs, now).values()].filter((a) => endsSoon(a, now)).length;
   if (ending) todos.push({ key: "ending", title: `Access ends soon for ${people(ending)}`, detail: `Within the next ${SOON_DAYS} days.`, href: "/admin/students?show=ending", action: "See who" });
@@ -155,9 +178,9 @@ export async function gettingStarted(): Promise<Step[] | null> {
     db.select({ n: count() }).from(announcement),
   ]);
   const steps: Step[] = [
-    { title: "Upload your first video", detail: bunnyEnabled ? "Drop your files in Content. Each one becomes a lesson." : "Your developer needs to connect the video service first.", done: l!.ready > 0, href: "/admin/content" },
-    { title: "Publish a module with a lesson", detail: "Students only see what you switch to Live.", done: m!.live > 0, href: "/admin/content" },
-    { title: "Give your modules a picture", detail: "Open a module and choose one.", done: c!.n > 0, href: "/admin/content" },
+    { title: "Upload your first video", detail: bunnyEnabled ? "Open a module and drop your videos in. Each one becomes a sub module." : "Your developer needs to connect the video service first.", done: l!.ready > 0, href: "/admin/content" },
+    { title: "Give a module its background picture", detail: "Open the module and choose one at the top.", done: c!.n > 0, href: "/admin/content" },
+    { title: "Publish your first module", detail: "Students only see what you publish.", done: m!.live > 0, href: "/admin/content" },
     { title: "Say hello to your students", detail: "Post a first announcement.", done: a!.n > 0, href: "/admin/announcements" },
     { title: "Connect payments", detail: "Needed before anyone can buy a plan. Your developer sets this up with your Razorpay account.", done: razorpayEnabled, href: "/admin/subscriptions" },
   ];
@@ -365,18 +388,100 @@ export async function paymentList({ page, userId, perPage = PAYMENTS_PER_PAGE }:
   return { rows, total: total!.n, pages: Math.max(1, Math.ceil(total!.n / perPage)) };
 }
 
-// ---------------- Content ----------------
+// ---------------- Modules ----------------
 
-/** Every module with its lessons, drafts included, in course order */
-export async function contentTree() {
-  return db.query.courseModule.findMany({
-    orderBy: [asc(courseModule.position), asc(courseModule.createdAt)],
+const inOrder = { modules: [asc(courseModule.position), asc(courseModule.createdAt)], lessons: [asc(lesson.position), asc(lesson.createdAt)] };
+const hasCover = { cover: { columns: { updatedAt: true } } } as const;
+
+/** Opened with "New module" and left empty: used again next time, and shown nowhere until then */
+export const isBlankModule = (m: { title: string; description: string; outcomes: string; about: string; requirements: string; audience: string; cover: unknown; lessons: unknown[] }) =>
+  !(m.title || m.description || m.outcomes || m.about || m.requirements || m.audience || m.cover || m.lessons.length);
+
+/** The cards on the Modules page, hidden ones included, in course order */
+export async function moduleCards() {
+  const rows = await db.query.courseModule.findMany({
+    orderBy: inOrder.modules,
     with: {
-      lessons: {
-        orderBy: [asc(lesson.position), asc(lesson.createdAt)],
-        columns: { id: true, title: true, durationSec: true, videoStatus: true, published: true, isFreePreview: true, thumbnailUrl: true },
-      },
+      ...hasCover,
+      lessons: { orderBy: inOrder.lessons, columns: { id: true, title: true, videoStatus: true, nextVideoStatus: true, durationSec: true, published: true, thumbnailUrl: true }, with: hasCover },
     },
   });
+  return rows
+    .filter((m) => !isBlankModule(m))
+    .map((m) => {
+      // Once it's live, everything counts what students see
+      const counted = m.published ? m.lessons.filter((l) => l.published) : m.lessons;
+      const first = counted.find((l) => l.cover || l.thumbnailUrl);
+      return {
+        id: m.id,
+        slug: m.slug,
+        title: m.title,
+        description: m.description,
+        minTier: m.minTier,
+        published: m.published,
+        /** Its own picture, and what students see on the card without one */
+        picture: m.cover ? coverUrl(m.id, m.cover.updatedAt) : null,
+        fallback: first ? (first.cover ? lessonCoverUrl(first.id, first.cover.updatedAt) : first.thumbnailUrl) : null,
+        lessons: m.lessons.length,
+        shown: counted.length,
+        durationSec: counted.reduce((n, l) => n + (l.durationSec ?? 0), 0),
+        /** The sub modules that need the admin */
+        needy: m.lessons.map((l) => ({ id: l.id, title: l.title, published: l.published, status: l.videoStatus, next: l.nextVideoStatus })).filter((l) => needOf(l, m.published)),
+      };
+    });
 }
-export type ContentTree = Awaited<ReturnType<typeof contentTree>>;
+export type ModuleCard = Awaited<ReturnType<typeof moduleCards>>[number];
+
+/** Everything the module editor shows and changes, or null when there's no such module */
+export async function moduleForEditing(moduleId: string) {
+  const [m, all] = await Promise.all([
+    db.query.courseModule.findFirst({
+      where: eq(courseModule.id, moduleId),
+      with: {
+        ...hasCover,
+        lessons: { orderBy: inOrder.lessons, with: { ...hasCover, resources: { columns: { id: true, title: true, url: true }, orderBy: (r) => [asc(r.createdAt)] } } },
+      },
+    }),
+    db.select({ id: courseModule.id, title: courseModule.title, published: courseModule.published }).from(courseModule).orderBy(...inOrder.modules),
+  ]);
+  if (!m) return null;
+  const at = all.findIndex((x) => x.id === m.id);
+  return {
+    id: m.id,
+    slug: m.slug,
+    title: m.title,
+    description: m.description,
+    outcomes: m.outcomes,
+    about: m.about,
+    requirements: m.requirements,
+    audience: m.audience,
+    minTier: m.minTier,
+    published: m.published,
+    picture: m.cover ? coverUrl(m.id, m.cover.updatedAt) : null,
+    /** Its number for students, or the one it will get, and how many modules they'll see then */
+    number: all.slice(0, at).filter((x) => x.published).length + 1,
+    total: all.filter((x) => x.published || x.id === m.id).length,
+    /** Where a sub module can move to */
+    others: all.filter((x) => x.id !== m.id && x.title),
+    lessons: m.lessons.map((l) => ({
+      id: l.id,
+      slug: l.slug,
+      title: l.title,
+      description: l.description,
+      durationSec: l.durationSec,
+      status: l.videoStatus,
+      videoId: l.bunnyVideoId,
+      /** A new video on its way to replace this one */
+      next: l.nextVideoStatus,
+      published: l.published,
+      isFreePreview: l.isFreePreview,
+      picture: l.cover ? lessonCoverUrl(l.id, l.cover.updatedAt) : null,
+      pictureSmall: l.cover ? lessonCoverUrl(l.id, l.cover.updatedAt, true) : null,
+      /** A frame from the video, used when there's no picture */
+      still: l.thumbnailUrl,
+      resources: l.resources,
+    })),
+  };
+}
+export type EditorModule = NonNullable<Awaited<ReturnType<typeof moduleForEditing>>>;
+export type EditorLesson = EditorModule["lessons"][number];

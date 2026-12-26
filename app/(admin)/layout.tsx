@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s · 
 
 const nav: NavItem[] = [
   { label: "Overview", href: "/admin", icon: "chart", exact: true },
-  { label: "Content", href: "/admin/content", icon: "content" },
+  { label: "Modules", href: "/admin/content", icon: "content" },
   { label: "Students", href: "/admin/students", icon: "students" },
   { label: "Subscriptions", short: "Plans", href: "/admin/subscriptions", icon: "subscriptions" },
   { label: "Announcements", short: "News", href: "/admin/announcements", icon: "announce" },

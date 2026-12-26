@@ -20,6 +20,7 @@ import { ActionButton } from "@/components/kit/Modal";
 import { button, card } from "@/components/kit/styles";
 import { Status } from "@/components/kit/ui";
 import Logo from "@/components/landing-v2/Logo";
+import AdminStrip, { asStudentsSee } from "@/components/learn/AdminStrip";
 import { Picture } from "@/components/learn/Art";
 import { CourseContents, lessonNumber, Ring } from "@/components/learn/course-ui";
 import { NoteForm, NoteTime } from "@/components/learn/LessonControls";
@@ -66,7 +67,8 @@ async function Lesson({ params }: { params: Promise<{ moduleSlug: string; lesson
   const user = await requireUser(`/learn/${encodeURIComponent(moduleSlug)}/${encodeURIComponent(lessonSlug)}`);
   const now = new Date();
   // MOCK DATA while previewing the design (see lib/dashboard-demo.ts)
-  const { modules, lessons } = DEMO ? demoCourse(now) : await getCourse(user.id, user.role === "admin");
+  const isAdmin = user.role === "admin";
+  const { modules, lessons } = DEMO ? demoCourse(now) : await getCourse(user.id, isAdmin, moduleSlug, lessonSlug);
 
   const mod = modules.find((m) => m.slug === moduleSlug);
   const l = mod?.lessons.find((x) => x.slug === lessonSlug);
@@ -116,7 +118,7 @@ async function Lesson({ params }: { params: Promise<{ moduleSlug: string; lesson
         lessonId={l.id}
         title={l.title}
         completed={l.completed}
-        watermark={WATERMARK_VIDEOS && user.role !== "admin" ? user.email : undefined}
+        watermark={WATERMARK_VIDEOS && !isAdmin ? user.email : undefined}
       />
     ) : !canWatch ? (
       <Locked minTier={mod.minTier} lesson={l} />
@@ -154,6 +156,8 @@ async function Lesson({ params }: { params: Promise<{ moduleSlug: string; lesson
           <UserMenu area="student" compact />
         </div>
       </header>
+
+      {isAdmin && !DEMO && <AdminStrip edit={{ href: `/admin/content/${mod.id}/${l.id}`, label: "Edit sub module" }}>{asStudentsSee(mod, l)}</AdminStrip>}
 
       <PlayerFrame video={video} contents={contents}>
         <div className="px-4 pb-16 pt-5 sm:px-6 lg:px-8">

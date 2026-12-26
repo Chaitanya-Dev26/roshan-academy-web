@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatClock } from "@/lib/course-meta";
 import { playerBus } from "@/lib/player-bus";
+import { useServerForm } from "@/lib/reach";
 import type { NoteState } from "@/app/(app)/learn/actions";
 import { Button } from "@/components/kit/controls";
 import { PlayIcon } from "@/components/kit/icons";
@@ -26,17 +27,16 @@ function usePlayerTime() {
 }
 
 export function NoteForm({ action }: { action: (s: NoteState, f: FormData) => Promise<NoteState> }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const { state, pending, onSubmit } = useServerForm(action, { clear: true });
   const time = usePlayerTime();
   return (
     <form
-      // key: empty the box after each saved note
-      key={state?.saved ?? "new"}
-      action={(fd) => {
-        const t = playerBus.time();
-        fd.set("positionSec", t === null ? "" : String(t));
-        formAction(fd);
-      }}
+      onSubmit={(e) =>
+        onSubmit(e, (data) => {
+          const t = playerBus.time();
+          data.set("positionSec", t === null ? "" : String(t));
+        })
+      }
       className="space-y-3"
     >
       {state?.error && <Notice tone="error">{state.error}</Notice>}

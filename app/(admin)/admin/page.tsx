@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { asc } from "drizzle-orm";
+import { asc, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { courseModule } from "@/db/schema";
 import { requireAdmin } from "@/lib/session";
 import { bunnyEnabled, razorpayEnabled } from "@/lib/env";
-import { gettingStarted, needsAttention, overview, recentActivity, topLessons, type Step, type Todo } from "@/lib/admin";
+import { gettingStarted, needsAttention, overview, recentActivity, topLessons, type Step } from "@/lib/admin";
 import { timeAgo } from "@/lib/weeks";
-import UploadButton from "@/components/admin/UploadButton";
-import { Icon } from "@/components/kit/icons";
+import Attention from "@/components/admin/Attention";
+import QuickUpload from "@/components/admin/QuickUpload";
 import { button } from "@/components/kit/styles";
-import { Card, CardLink, Empty, Meter, Page, PageSkeleton, Person, Stats, StatusMark } from "@/components/kit/ui";
+import { Card, CardLink, Empty, Meter, Page, PageSkeleton, Person, Stats } from "@/components/kit/ui";
 import WeekBars from "@/components/kit/WeekBars";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -37,7 +37,7 @@ async function Overview() {
     gettingStarted(),
     recentActivity(8),
     topLessons(5),
-    db.select({ id: courseModule.id, title: courseModule.title }).from(courseModule).orderBy(asc(courseModule.position)),
+    db.select({ id: courseModule.id, title: courseModule.title, published: courseModule.published }).from(courseModule).where(ne(courseModule.title, "")).orderBy(asc(courseModule.position)),
   ]);
 
   const { last, before } = o.revenue;
@@ -45,7 +45,7 @@ async function Overview() {
   const most = Math.max(1, ...lessons.map((l) => l.started));
 
   return (
-    <Page title="Overview" subtitle="How your academy is doing." actions={<UploadButton modules={modules} enabled={bunnyEnabled} />}>
+    <Page title="Overview" subtitle="How your academy is doing." actions={<QuickUpload modules={modules} enabled={bunnyEnabled} />}>
       <div className="space-y-6">
         {steps && <GettingStarted steps={steps} />}
 
@@ -59,7 +59,7 @@ async function Overview() {
               href: "/admin/subscriptions/payments",
             },
             { label: "Students", value: num(o.students.total), detail: `${num(o.students.fresh)} joined this week`, href: "/admin/students" },
-            { label: "Watched this week", value: num(o.activeThisWeek), detail: o.students.total ? `${Math.round((o.activeThisWeek / o.students.total) * 100)}% of all students` : "Students who opened a lesson" },
+            { label: "Watched this week", value: num(o.activeThisWeek), detail: o.students.total ? `${Math.round((o.activeThisWeek / o.students.total) * 100)}% of all students` : "Students who opened a video" },
           ]}
         />
 
@@ -71,7 +71,7 @@ async function Overview() {
               series={[
                 { id: "signups", label: "Sign-ups", unit: "sign-ups", points: o.weeks.signups, empty: "No sign-ups in these weeks." },
                 { id: "revenue", label: "Revenue", unit: "", format: "inr", points: o.weeks.revenue, empty: "No payments in these weeks." },
-                { id: "finished", label: "Lessons finished", unit: "lessons finished", points: o.weeks.finished, empty: "No lessons finished in these weeks." },
+                { id: "finished", label: "Videos finished", unit: "videos finished", points: o.weeks.finished, empty: "No videos finished in these weeks." },
               ]}
             />
           </Card>
@@ -79,7 +79,7 @@ async function Overview() {
           <Card id="latest-h" title="Latest activity" flush>
             {activity.length === 0 ? (
               <Empty icon="students" title="Nothing yet">
-                Sign-ups, payments and finished lessons show up here.
+                Sign-ups, payments and finished videos show up here.
               </Empty>
             ) : (
               <ul className="divide-y divide-line">
@@ -101,12 +101,12 @@ async function Overview() {
           </Card>
           </div>
           <div className="min-w-0 space-y-6 max-xl:-order-1">
-          <NeedsAttention todos={todos} />
+          <Attention todos={todos} />
 
-          <Card id="top-h" title="Most watched lessons" actions={<CardLink href="/admin/content">All content</CardLink>} flush>
+          <Card id="top-h" title="Most watched" actions={<CardLink href="/admin/content">All modules</CardLink>} flush>
             {lessons.length === 0 ? (
               <Empty icon="video" title="No views yet">
-                Once students start watching, their favourite lessons are listed here.
+                Once students start watching, their favourite videos are listed here.
               </Empty>
             ) : (
               <ol className="divide-y divide-line">
@@ -131,37 +131,6 @@ async function Overview() {
         </div>
       </div>
     </Page>
-  );
-}
-
-function NeedsAttention({ todos }: { todos: Todo[] }) {
-  return (
-    <Card id="todo-h" title="Needs your attention" flush>
-      {todos.length === 0 ? (
-        <Empty icon="check" title="All clear">
-          Failed payments, unfinished uploads and lessons to publish show up here.
-        </Empty>
-      ) : (
-        <ul className="divide-y divide-line">
-          {todos.map((t) => (
-            <li key={t.key}>
-              <Link href={t.href} className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-surface-2/60">
-                <span className="mt-[3px]">
-                  <StatusMark state="alert" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] font-medium leading-snug">{t.title}</span>
-                  <span className="mt-0.5 block text-[13px] leading-relaxed text-muted">{t.detail}</span>
-                </span>
-                <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-fg/70 group-hover:text-fg">
-                  {t.action} <Icon name="right" className="size-3" stroke={1.6} />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
   );
 }
 

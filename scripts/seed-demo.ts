@@ -15,6 +15,7 @@ import type { SubscriptionStatus } from "@/lib/access-rules";
 import { pricing } from "@/lib/content";
 import { tiers, type Tier } from "@/lib/course-meta";
 import { demoAnnouncements, demoCourse, demoNotes, demoResources } from "@/lib/dashboard-demo";
+import { addSamplePictures } from "./demo-pictures";
 
 const url = new URL(process.env.DATABASE_URL ?? "");
 if (!["localhost", "127.0.0.1"].includes(url.hostname) || url.pathname !== "/roshan_demo") {
@@ -65,8 +66,20 @@ async function main() {
   // ---------------- Course ----------------
   const course = demoCourse(now);
   const video = await sampleVideo();
-  const modules = course.modules.map((m, i) => ({ id: randomUUID(), slug: m.slug, title: m.title, description: m.description, // The pricing page says Pro has all 6 modules, so none is only for Mentorship
-    minTier: m.minTier === "mentorship" ? ("pro" as const) : m.minTier, published: true, position: i + 1 }));
+  const modules = course.modules.map((m, i) => ({
+    id: randomUUID(),
+    slug: m.slug,
+    title: m.title,
+    description: m.description,
+    outcomes: m.outcomes.join("\n"),
+    about: m.about.join("\n"),
+    requirements: m.requirements.join("\n"),
+    audience: m.audience.join("\n"),
+    // The pricing page says Pro has all 6 modules, so none is only for Mentorship
+    minTier: m.minTier === "mentorship" ? ("pro" as const) : m.minTier,
+    published: true,
+    position: i + 1,
+  }));
   await db.insert(courseModule).values(modules);
   const lessons = course.modules.flatMap((m, mi) =>
     m.lessons.map((l, li) => ({
@@ -90,6 +103,7 @@ async function main() {
   Object.assign(last[3]!, { published: false, videoStatus: "failed", bunnyVideoId: null, durationSec: null });
   Object.assign(last[4]!, { videoStatus: "none", bunnyVideoId: null, durationSec: null });
   await insert(lessons, (p) => db.insert(lesson).values(p));
+  await addSamplePictures();
   await db.insert(lessonResource).values(demoResources().map((r) => ({ lessonId: lessons[0]!.id, title: r.title, url: r.url.startsWith("https://") ? r.url : "https://example.com" })));
 
   // ---------------- Plans ----------------

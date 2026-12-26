@@ -16,6 +16,7 @@ type PlayerJs = {
   off(event: string): void;
   setCurrentTime(sec: number): void;
   play(): void;
+  pause(): void;
 };
 declare global {
   interface Window {
@@ -143,6 +144,8 @@ export function LessonPlayer({
       window.removeEventListener("pagehide", onHide);
       flush();
       for (const e of ["play", "timeupdate", "pause", "ended", "ready"]) player?.off(e);
+      // Going to another page only hides this one, so the video would keep playing, with sound
+      if (iframe.contentWindow) player?.pause();
     };
   }, [lessonId, router]);
 

@@ -24,8 +24,11 @@ export const courseModule = pgTable(
     slug: text("slug").notNull().unique(),
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
-    /** "What you'll learn" on the module's page, one point per line */
+    /** The longer parts of the module's page, all optional: one point (or paragraph, for `about`) per line */
     outcomes: text("outcomes").notNull().default(""),
+    about: text("about").notNull().default(""),
+    requirements: text("requirements").notNull().default(""),
+    audience: text("audience").notNull().default(""),
     position: integer("position").notNull(),
     minTier: tierEnum("min_tier").notNull().default("starter"),
     published: boolean("published").notNull().default(false),
@@ -52,6 +55,10 @@ export const lesson = pgTable(
     encodeProgress: integer("encode_progress").notNull().default(0),
     durationSec: integer("duration_sec"),
     thumbnailUrl: text("thumbnail_url"),
+    /** A new video on its way to replace this one. Students keep the current one until it's ready (lib/videos.ts). */
+    nextVideoId: text("next_video_id").unique(),
+    nextVideoStatus: videoStatusEnum("next_video_status").notNull().default("none"),
+    nextEncodeProgress: integer("next_encode_progress").notNull().default(0),
     isFreePreview: boolean("is_free_preview").notNull().default(false),
     published: boolean("published").notNull().default(false),
     ...timestamps,
@@ -74,6 +81,23 @@ export const moduleCover = pgTable("module_cover", {
     .references(() => courseModule.id, { onDelete: "cascade" }),
   contentType: text("content_type").notNull(),
   data: bytea("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+});
+
+/**
+ * A lesson's own picture, shown in lists and before its video starts. Without one, a frame from the video is used.
+ * Two sizes, both made in the browser: `data` for the big spots, `small` for the lists.
+ */
+export const lessonCover = pgTable("lesson_cover", {
+  lessonId: uuid("lesson_id")
+    .primaryKey()
+    .references(() => lesson.id, { onDelete: "cascade" }),
+  contentType: text("content_type").notNull(),
+  data: bytea("data").notNull(),
+  small: bytea("small").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .defaultNow()
     .$onUpdate(() => new Date())
@@ -107,6 +131,8 @@ export const courseModuleRelations = relations(courseModule, ({ many, one }) => 
 
 export const lessonRelations = relations(lesson, ({ one, many }) => ({
   module: one(courseModule, { fields: [lesson.moduleId], references: [courseModule.id] }),
+  cover: one(lessonCover, { fields: [lesson.id], references: [lessonCover.lessonId] }),
+  resources: many(lessonResource),
   progress: many(lessonProgress),
 }));
 
@@ -161,3 +187,7 @@ export const lessonResource = pgTable(
   },
   (t) => [index("lesson_resource_lesson_idx").on(t.lessonId)],
 );
+
+export const lessonResourceRelations = relations(lessonResource, ({ one }) => ({
+  lesson: one(lesson, { fields: [lessonResource.lessonId], references: [lesson.id] }),
+}));

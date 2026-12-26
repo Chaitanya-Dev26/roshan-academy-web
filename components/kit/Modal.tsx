@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { reach } from "@/lib/reach";
 import { Button } from "./controls";
 import { Icon } from "./icons";
 import { Notice } from "./ui";
@@ -42,8 +43,9 @@ export function Modal({
       ref={ref}
       aria-labelledby={`${id}-t`}
       aria-describedby={description ? `${id}-d` : undefined}
-      // The check skips the close() that React's development double-run of effects causes right before reopening
-      onClose={() => !ref.current?.open && onClose()}
+      // Only when the browser closed it (Escape, or its page was hidden). The event comes a moment late, so without
+      // these checks a dialog that made way for the next one would close that one too.
+      onClose={() => open && !ref.current?.open && onClose()}
       // A click on the dialog element itself is a click on the backdrop
       onClick={(e) => e.target === ref.current && onClose()}
       className="kit-dialog"
@@ -131,7 +133,7 @@ export function ActionButton({
   const [pending, start] = useTransition();
   const run = () =>
     start(async () => {
-      const result = await action();
+      const result = await reach(action);
       if (result?.error) setError(result.error);
       else setAsking(false);
     });

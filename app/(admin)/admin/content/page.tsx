@@ -1,51 +1,39 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/session";
-import { bunnyEnabled } from "@/lib/env";
-import { contentTree } from "@/lib/admin";
-import ContentBoard from "@/components/admin/ContentBoard";
-import { boardModule } from "@/components/admin/board-data";
-import { NewModuleButton } from "@/components/admin/ModuleDialogs";
-import UploadButton from "@/components/admin/UploadButton";
+import { moduleCards } from "@/lib/admin";
+import ModuleGallery from "@/components/admin/ModuleGallery";
+import { NewModuleButton } from "@/components/admin/NewModule";
 import { Card, Empty, Page, PageSkeleton } from "@/components/kit/ui";
 
-export const metadata: Metadata = { title: "Content" };
+export const metadata: Metadata = { title: "Modules" };
 
-export default function ContentPage() {
+export default function ModulesPage() {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Content />
+      <Modules />
     </Suspense>
   );
 }
 
-async function Content() {
+async function Modules() {
   await requireAdmin();
-  const modules = await contentTree();
+  const modules = await moduleCards();
 
   if (modules.length === 0) {
     return (
-      <Page title="Content" subtitle="Your course: modules, and the lessons inside them.">
+      <Page title="Modules" subtitle="Your course, module by module.">
         <Card>
-          <Empty icon="content" title="Start with a module" action={<NewModuleButton variant="primary" />}>
-            A module is a chapter of your course, like “Price Action”. After that, drop your videos in and each one becomes a lesson.
+          <Empty icon="content" title="Create your first module" action={<NewModuleButton />}>
+            A module is a chapter of your course, like “Price Action”. It has its own page with a picture and a description, and your videos inside it.
           </Empty>
         </Card>
       </Page>
     );
   }
   return (
-    <Page
-      title="Content"
-      subtitle="Your whole course, in the order students see it. Drag the dots to rearrange, and switch things to Live when they're ready."
-      actions={
-        <>
-          <NewModuleButton />
-          <UploadButton modules={modules.map(({ id, title }) => ({ id, title }))} enabled={bunnyEnabled} />
-        </>
-      }
-    >
-      <ContentBoard modules={modules.map(boardModule)} uploadsEnabled={bunnyEnabled} />
+    <Page title="Modules" subtitle="Open a module to edit it. Drag the dots to change the order." actions={<NewModuleButton />}>
+      <ModuleGallery modules={modules} />
     </Page>
   );
 }

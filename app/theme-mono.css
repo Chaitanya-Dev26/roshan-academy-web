@@ -40,6 +40,14 @@ html:has(.theme-mono) body {
 .theme-mono .on-dark:focus-visible {
   outline-color: #fff;
 }
+/* A dialog is white, also when it's opened from a dark part */
+.theme-mono .on-dark .kit-dialog :focus-visible {
+  outline-color: var(--fg);
+}
+.theme-mono .kit-dialog .on-dark :focus-visible,
+.theme-mono .kit-dialog .on-dark:focus-visible {
+  outline-color: #fff;
+}
 /* Fields show focus with their own border */
 .theme-mono :is(input:not([type="checkbox"]), textarea, select):focus-visible {
   outline: none;

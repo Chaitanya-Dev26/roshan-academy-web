@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byName, fileSize, placeAt, titleFromFile, uniqueSlug } from "./content-order";
+import { byName, fileSize, madeFrom, placeAt, titleFromFile, uniqueSlug } from "./content-order";
 
 test("placeAt moves an item and keeps the others in order", () => {
   const [a, b, c] = [{ id: "a" }, { id: "b" }, { id: "c" }];
@@ -37,4 +37,15 @@ test("fileSize", () => {
   assert.equal(fileSize(842_000_000), "842 MB");
   assert.equal(fileSize(1_430_000_000), "1.4 GB");
   assert.equal(fileSize(500), "1 KB");
+});
+
+test("madeFrom tells an automatic address from one typed by hand", () => {
+  assert.equal(madeFrom("price-action", "Price Action"), true);
+  assert.equal(madeFrom("price-action-2", "Price Action"), true);
+  assert.equal(madeFrom("price-action-2025", "Price Action"), false);
+  assert.equal(madeFrom("price-action-basics", "Price Action"), false);
+  assert.equal(madeFrom("my-own", "Price Action"), false);
+  // New ones have no title yet
+  assert.equal(madeFrom("module", "", "module"), true);
+  assert.equal(madeFrom("module-3", "", "module"), true);
 });

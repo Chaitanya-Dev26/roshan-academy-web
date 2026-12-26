@@ -84,7 +84,7 @@ async function Students({ searchParams }: { searchParams: Promise<Params> }) {
             <div className={`hidden gap-4 border-b border-line px-5 py-2.5 text-[13px] text-muted lg:grid ${cols}`} aria-hidden>
               <span>Student</span>
               <span>Plan</span>
-              <span>Lessons finished</span>
+              <span>Videos finished</span>
               <span>Last watched</span>
               <span className="hidden text-right xl:block">Joined</span>
             </div>
@@ -104,7 +104,7 @@ async function Students({ searchParams }: { searchParams: Promise<Params> }) {
                       <Meter value={lessonsLive ? u.done / lessonsLive : 0} className="h-1.5 w-20" />
                       <span className="text-muted">
                         {u.done}/{lessonsLive}
-                        <span className="lg:hidden"> lessons finished</span>
+                        <span className="lg:hidden"> videos finished</span>
                       </span>
                     </span>
                     <span className="hidden text-[13px] text-muted lg:block">{u.lastWatched ? timeAgo(u.lastWatched, now) : "Not yet"}</span>

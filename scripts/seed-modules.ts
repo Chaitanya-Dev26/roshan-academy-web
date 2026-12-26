@@ -7,6 +7,7 @@ import { max } from "drizzle-orm";
 import { db } from "@/db";
 import { courseModule } from "@/db/schema";
 import { curriculum } from "@/lib/content";
+import { moduleDetails } from "@/lib/module-details";
 import { slugify, type Tier } from "@/lib/course-meta";
 
 // The landing page's Starter plan includes "Foundations & Price Action"; everything else needs Pro
@@ -16,14 +17,22 @@ async function main() {
   const [{ top }] = await db.select({ top: max(courseModule.position) }).from(courseModule);
   let position = top ?? 0;
 
-  const rows = curriculum.modules.map((m, i) => ({
-    slug: slugify(m.title),
-    title: m.title,
-    description: m.desc,
-    minTier: tierFor(i),
-    published: false,
-    position: ++position,
-  }));
+  const rows = curriculum.modules.map((m, i) => {
+    const slug = slugify(m.title);
+    const texts = moduleDetails[slug];
+    return {
+      slug,
+      title: m.title,
+      description: m.desc,
+      outcomes: texts?.learn.join("\n"),
+      about: texts?.about.join("\n"),
+      requirements: texts?.before.join("\n"),
+      audience: texts?.audience.join("\n"),
+      minTier: tierFor(i),
+      published: false,
+      position: ++position,
+    };
+  });
 
   const inserted = await db
     .insert(courseModule)

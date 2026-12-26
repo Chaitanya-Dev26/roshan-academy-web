@@ -99,7 +99,7 @@ export type LessonAccess = "watch" | "locked" | "hidden";
 
 /**
  * Can this viewer open this lesson?
- * - hidden: a draft (lesson or its module), only admins see it
+ * - hidden: not published (the lesson or its module), only admins see it
  * - watch: admin, a free-preview lesson, or a plan at or above the module's minimum
  * - locked: published, but the viewer's plan doesn't include it
  */

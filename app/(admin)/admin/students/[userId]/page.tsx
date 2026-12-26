@@ -71,7 +71,7 @@ async function Student({ params }: { params: Promise<{ userId: string }> }) {
                   <StatusMark state={access.tier ? (access.provider === "manual" ? "half" : "on") : "off"} />
                   {access.tier ? summary.title : "No plan"}
                 </p>
-                <p className="mt-0.5 text-[14px] text-muted">{isAdmin ? "Admins can open every lesson." : access.tier ? summary.detail : "They can only watch free previews."}</p>
+                <p className="mt-0.5 text-[14px] text-muted">{isAdmin ? "Admins can open everything." : access.tier ? summary.detail : "They can only watch free previews."}</p>
               </div>
               {grant && (
                 <ActionButton
@@ -86,7 +86,7 @@ async function Student({ params }: { params: Promise<{ userId: string }> }) {
               {[
                 ["Joined", dateFmt.format(u.createdAt)],
                 ["Email", u.emailVerified ? "Confirmed" : "Not confirmed yet"],
-                ["Lessons finished", `${done} of ${total}`],
+                ["Videos finished", `${done} of ${total}`],
                 ["Last watched", progress.recent[0] ? timeAgo(progress.recent[0].at, now) : "Not yet"],
               ].map(([k, v]) => (
                 <div key={k}>
@@ -99,8 +99,8 @@ async function Student({ params }: { params: Promise<{ userId: string }> }) {
 
           <Card id="progress-h" title="Progress" flush>
             {progress.modules.length === 0 ? (
-              <Empty icon="course" title="No live lessons yet">
-                Publish a module in Content and progress shows up here.
+              <Empty icon="course" title="No live videos yet">
+                Publish a module and progress shows up here.
               </Empty>
             ) : (
               <ul className="divide-y divide-line">
