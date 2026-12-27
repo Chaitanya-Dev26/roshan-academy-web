@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "@/lib/env";
+import { signCdnUrl, stillExpires } from "@/lib/cdn-token";
 
 /**
  * Bunny Stream API (https://bunny.net/docs/stream/). Server-only: the API key must never reach the browser.
@@ -117,11 +118,21 @@ export function embedUrl(videoId: string, { startSec = 0, autoplay = false }: { 
   return { src: `https://player.mediadelivery.net/embed/${libraryId}/${encodeURIComponent(videoId)}?${params}`, signed: Boolean(key) };
 }
 
-/** Public thumbnail URL, when the CDN hostname is configured */
+/** Where Bunny keeps a frame from the video, when the CDN hostname is configured. Stored like this; show it with `stillUrl`. */
 export function thumbnailUrl(video: Pick<BunnyVideo, "guid" | "thumbnailFileName">) {
   const host = env.BUNNY_STREAM_CDN_HOSTNAME;
   if (!host || !video.thumbnailFileName) return null;
   return `https://${host.replace(/^https?:\/\//, "").replace(/\/$/, "")}/${video.guid}/${video.thumbnailFileName}`;
+}
+
+/**
+ * The address a browser can load that frame from. With "CDN token authentication" on, Bunny refuses it without a
+ * signature; the key is the one for player links (the player signs its own requests). Signatures run out, so
+ * they're made on reading and never stored.
+ */
+export function stillUrl(stored: string | null) {
+  const key = env.BUNNY_STREAM_TOKEN_KEY;
+  return stored && key ? signCdnUrl(stored, key, stillExpires()) : stored;
 }
 
 /**

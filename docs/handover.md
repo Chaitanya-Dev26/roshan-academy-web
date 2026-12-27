@@ -46,9 +46,9 @@ The code is finished and tested on the user's Mac, but the site is **not live**.
 |---|---|
 | Live address | https://roshan-academy-web.vercel.app shows an old version with only the landing page. `/login` gives 404 |
 | Last build on Vercel | Failed (commit `56ec929`). The cause is almost certainly missing settings, see Vercel in section 5 |
-| Live database | On Neon. 7 of 9 migrations, 6 plans, 6 hidden modules, 0 users, 0 lessons |
+| Live database | On Neon. All 9 migrations (since 27 Dec), 6 plans, 6 hidden modules, 0 users, 0 lessons |
 | Services that work | Neon and Bunny. Sentry receives errors. Resend only in test mode |
-| Services not connected | Razorpay, Google login, an own domain |
+| Services not finished | Razorpay (blocked by them), Google login (keys work, not published), an own domain |
 
 **Git**
 
@@ -157,14 +157,14 @@ Not used here, so don't look for them: Prisma, Supabase, Firebase, Clerk, NextAu
 | `GOOGLE_*` | The Google button is still there, and a click says it isn't set up yet |
 | `NEXT_PUBLIC_SENTRY_DSN` | No error reports |
 
-**What you can reach yourself:** on the user's Mac, `gh` (GitHub) and the Sentry command line tool (`~/.local/bin/sentry`) are logged in, and the Bunny key in `.env.local` can read and change the video library. There's no login for Vercel, Neon's dashboard, Resend, Razorpay or Google Cloud. The user does those steps.
+**What you can reach yourself:** on the user's Mac, `gh` (GitHub) and the Sentry command line tool (`~/.local/bin/sentry`) are logged in, and the Bunny key in `.env.local` can read and change the video library. The Vercel command line tool (`npx vercel@latest`) is logged in since 27 Dec. There's no login for Neon's dashboard, Resend, Razorpay or Google Cloud. The user does those steps.
 
 ### Vercel (hosting): connected, not working yet
 
 - **Why:** made by the makers of Next.js, no server to look after, HTTPS included.
-- **State:** every push to GitHub starts a build. The build fails because the project has no settings: the same code fails here without them and builds with the values in `.env.vercel` (tried again on 26 Dec with the newest code). Vercel's own log needs a login, so that's the likely cause and not proven.
+- **State:** every push to GitHub starts a build. The builds on 26 Dec failed because the project had no settings (Vercel's log: "Invalid environment variables"). They're in since 27 Dec.
 - **To finish**
-  1. The user opens Vercel → the project → Settings → Environment Variables and pastes the whole content of `web/.env.vercel` for Production (12 settings).
+  1. ~~Add the settings.~~ **Done on 27 Dec 2026:** all 17 from `.env.vercel` are in Vercel, for Production. If one changes, change it in both places.
   2. Root Directory must stay **empty**.
   3. The account must be on the **Pro** plan ($20 a month). The free plan doesn't allow commercial sites.
   4. Then bring the branch onto `main` with `git push origin feat/ui-v3-light:main`. Only after the user's yes, because this puts the site live. **Redeploy alone would publish the old version.**
@@ -172,29 +172,31 @@ Not used here, so don't look for them: Prisma, Supabase, Firebase, Clerk, NextAu
 - The region (Singapore) is already set in `vercel.json`. Pushing the working branch also starts a build. That one will probably fail, because the settings are only for Production. It doesn't touch the live site.
 - **Deploying never changes the database.** New migrations are always run by hand first.
 
-### Neon (live database): connected, two updates missing
+### Neon (live database): connected and up to date
 
 - **Why:** ordinary Postgres without lock-in, free to start, can go back to an earlier moment. Singapore is its closest region to India.
-- **State:** works. Migrations `0007` and `0008` are missing.
+- **State:** works. All 9 migrations have run, `0007` and `0008` on 27 Dec 2026.
 - **To finish**
-  1. Run them **before** the new code goes live, and only with the user's yes. Otherwise the course pages fail with "column … does not exist". This reads the addresses from the file, so they don't show up anywhere:
+  1. Later migrations: run them **before** the new code goes live, and only with the user's yes. Otherwise pages fail with "column … does not exist". This reads the addresses from the file, so they don't show up anywhere:
      ```bash
      ( set -a; . ./.env.neon; set +a; npm run db:migrate )
      ```
-     The version that's online now doesn't need them and isn't affected.
+     On some connections (a phone hotspot on 27 Dec) the name lookup for `neon.tech` fails, although Neon works. Use another network.
   2. Check the plan. The free one can only go back 6 hours. Do one practice restore.
 - `neon.ts`, `@neon/config` and `@neon/env` come from Neon's setup tool. The app doesn't use them. "Neon Auth" is switched on there but unused, because we use Better Auth.
 
-### Bunny Stream (videos): works, but has a security gap
+### Bunny Stream (videos): works and is protected
 
 - **Why:** the cheapest for a long video library, free conversion into all qualities, signed links, and the browser uploads straight to it. Compared with Mux, Cloudflare Stream, Vimeo, unlisted YouTube and Amazon S3.
 - **State:** uploading, converting, playing, saving progress, replacing and deleting all work, tested with real uploads on 26 Dec. The library holds 4 short test videos that belong to the local databases. The local site, the demo and the live site all use the **same** library.
 - **Settings:** `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_READ_ONLY_KEY` (checks webhooks), `BUNNY_STREAM_CDN_HOSTNAME`, `BUNNY_STREAM_TOKEN_KEY` (signs player links).
-- **The gap, found on 26 Dec:** the player link is signed and expires after 1 hour, but the files behind it are open. Playlist, video pieces and complete MP4 files can be fetched without a token, from any website or with a download tool, and those addresses never expire. A student who can open a lesson can find its address in the page. In the library, CDN token authentication is off, "MP4 fallback" is on and "Allowed domains" is empty. "Block direct URL file access" is on, but it only refuses requests that don't say which site they come from.
+- **Protected since 27 Dec 2026.** Before that, playlist, video pieces and MP4s could be fetched without a token, even by a student without a plan, because the picture of a locked lesson has the video's id in its address. Now "Embed view token authentication" and "CDN token authentication" are both on, and must stay on. Tested: every direct address gives 403, the player signs its own requests and plays in Chrome.
+- **Pictures from videos:** `stillUrl()` in `lib/bunny.ts` signs them when they're read, with `BUNNY_STREAM_TOKEN_KEY` (`lib/cdn-token.ts`). `lesson.thumbnail_url` keeps the plain address, which doesn't open by itself. A signature opens only that one picture, and the address changes once a day.
+- **What stays possible:** someone who may watch a lesson can still save it with a special tool. The player's own addresses worked for 10 hours when tested, and there's always screen recording. That's why the student's email moves over the video.
 - **To finish**
-  1. **Before Roshan uploads real lessons**, the user changes in Bunny: MP4 fallback off (Bunny makes those files when a video is uploaded), Allowed domains = the site's address (and `localhost` while developing), CDN token authentication on. The plan also recommends Bunny's free "MediaCage Basic" protection. It isn't on. Decide with the user and test it.
-  2. In the code: `thumbnailUrl()` in `lib/bunny.ts` builds an unsigned picture address, and `syncFromBunny()` in `lib/videos.ts` stores it in `lesson.thumbnail_url`. It's read in `lib/course.ts` and `lib/admin.ts`. With CDN tokens on, these pictures need a signature too. Signatures expire, so sign when reading, or send the picture through a route of our own. Don't store a signed address. The key for CDN tokens may be a different one from `BUNNY_STREAM_TOKEN_KEY`. If so, add a setting for it.
-  3. Test that Bunny's player still plays with CDN tokens on. Bunny's documents don't say so clearly.
+  1. The user switched MP4 fallback off and set Allowed domains on 27 Dec: the live address and `localhost`. **A new domain has to be added there**, or videos and pictures stop on it. Check with the next upload that no `play_360p.mp4` is made (`hasMP4Fallback` of the video).
+  2. In the demo, pictures taken from videos don't show (the drawing does): Bunny refuses `localhost:3000`, although it accepts `localhost`. Adding the port didn't help. The player isn't affected, and the live address works.
+  3. Decide with the user about Bunny's free "MediaCage Basic", then test it.
   4. Set the webhook to `https://<site>/api/webhooks/bunny`. Without it, a new video only becomes "ready" while the tab that uploaded it, or that module's page in the admin, is open.
   5. Make a new API key and token key. The current ones were pasted into a chat. Update `.env.local`, `.env.vercel` and Vercel.
   6. Player → main colour white. Bunny's default is orange.
@@ -206,30 +208,32 @@ Not used here, so don't look for them: Prisma, Supabase, Firebase, Clerk, NextAu
 - **To finish:** buy a domain → Resend → Domains → Add domain → add the DNS records it shows → wait for "Verified" → set `EMAIL_FROM` to an address on that domain, in Vercel → redeploy → try sign-up and password reset with a normal Gmail address.
 - The API key may only send. Whether a domain is verified can only be seen in Resend's dashboard.
 
-### Razorpay (payments): not connected, on hold
+### Razorpay (payments): in the backlog, blocked by Razorpay
 
 - **Why:** made for India: UPI Autopay, cards, the central bank's rules for recurring payments, automatic retries. Stripe is invite-only for Indian businesses.
-- **State:** the code is written, but it has **never run against Razorpay**, not even in test mode. Only small parts have tests (signatures, statuses, dates). It waits for Roshan's KYC (PAN, bank account, business details). Don't ask the user for the keys. They'll bring it up.
+- **State (27 Dec 2026):** the code is written, but it has **never taken a payment**. Test keys are in `.env.local` and work, except for plans and subscriptions: Razorpay answers 401 for those, also in its own CLI. Only their support can enable it. Everything tried and what to do next is in `docs/razorpay-integration.md`, "Where it stopped".
 - **Until then:** Roshan can open a plan for someone by hand: Admin → Students → a student → Give access.
 - **Settings:** `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
 - **To finish:** follow `docs/razorpay-integration.md`: test keys → `npm run billing:plans` → webhook → the test list → KYC approved → live keys. Before approving, Razorpay checks that the site shows prices, terms, privacy, refunds and real contact details. Some page texts quoted in that document have changed since.
 - With keys set, `billing:plans` makes plans at Razorpay that can't be edited afterwards.
 - Renewals above ₹15,000 need the student's approval every time (a central bank rule). That affects the yearly Pro and Mentorship plans.
 
-### Google login: not connected, optional
+### Google login: connected, not published yet
 
 - **Why:** one tap, no password, and the email is already confirmed.
-- **State:** the code is ready. The button is **already visible** on the login and sign-up pages, and a click says "Google sign-in isn't set up yet". So before the launch either connect it or hide the button (`components/auth/LoginForm.tsx`, `components/auth/SignupForm.tsx`).
-- **To finish:** Google Cloud → APIs & Services → Credentials → OAuth client (web). Add the site's address as origin and `https://<site>/api/auth/callback/google` as redirect address, and the same with `http://localhost:3000` for development. Fill in the consent screen and publish it. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. No code change.
+- **State (27 Dec 2026):** keys are in `.env.local` and `.env.vercel`. Google accepts them, with `http://localhost:3000` and the live address as origin and `/api/auth/callback/google` as redirect address. The app is still in "Testing", so only test users added under Audience can log in.
+- **To finish**
+  1. After the new site is live: Google Auth Platform → Branding: homepage `https://<site>`, privacy policy `https://<site>/privacy`, terms `https://<site>/terms`. Then Audience → Publish app. Google asks for these addresses, and before that `/privacy` gives 404.
+  2. With an own domain: add it to the client (origin and redirect address) and change the addresses in Branding.
 
 ### Sentry (error reports): connected
 
 - **Why:** tells us when something breaks for a student. The free plan is enough. No personal data is sent.
-- **State:** organisation `roshan-trading-academy`, project `roshan-academy`. 17 open issues, all from development, none from the live site.
+- **State (27 Dec 2026):** organisation `roshan-trading-academy`, project `roshan-academy`. The email alert only reports the `production` environment. The build key `vercel-builds` is made; `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` are in `.env.vercel`. 17 open issues, all from development.
 - **To finish**
-  1. Add `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` in Vercel. They're only for readable error locations, and they aren't in `.env.vercel` yet.
-  2. The user asked to be reminded at launch: change the alert "Send a notification for high priority issues" so it only reports the `production` environment.
-  3. Ask whether to switch on "Prevent storing of IP addresses" (off today).
+  1. After the site is live: check that a test error arrives, with readable code locations and without email or IP address.
+  2. Ask whether to switch on "Prevent storing of IP addresses" (off on 26 Dec).
+  3. Invite Roshan as Owner.
 
 ### Domain: none yet
 
@@ -371,11 +375,11 @@ docs/                   documents, see below
 
 **Known problems**
 
-1. Video files can be downloaded (section 5, Bunny).
+1. Someone who may watch a lesson can still save it with a special tool (section 5, Bunny). Direct downloads are blocked since 27 Dec.
 2. Nobody but the Resend account's owner can sign up (section 5, Resend).
 3. The landing page shows made-up numbers ("12,000+" students taught, 4.9/5), testimonials and photos. An old version of it with the same numbers and testimonials is already public. The contact details are placeholders and the legal pages are drafts. Never write claims about profits or returns: India's market regulator (SEBI) is strict about that.
 4. "Watch a free lesson" at the top of the landing page does nothing. It points to a section `#lesson` that isn't there any more.
-5. The Google button is visible but doesn't work (section 5, Google login).
+5. Google login only works for test users until the app is published at Google (section 5, Google login).
 6. Deleting a student from the database also deletes their payments, but the privacy page says billing records are kept, typically 8 years. A running Razorpay subscription wouldn't be cancelled either. Solve both before building "Delete student".
 7. `npm audit` reports 6 problems, one of them critical (`cross-spawn`). All are in development tools, not in the running site, and the critical one only affects Windows. `npm audit fix` should solve `cross-spawn` and `minimatch`. The other four belong to `drizzle-kit`. Don't use `--force`: it would replace `drizzle-kit` with the much older version 0.18.
 
@@ -385,8 +389,8 @@ docs/                   documents, see below
 |---|---|---|
 | 1 | Commit everything and push the working branch, so the work is safe | **Done on 26 Dec** |
 | 2 | Look through the new admin and student pages and say yes to them, or what to change. The user hasn't done that yet | User |
-| 3 | Close the video gap: Bunny settings, then code, then test | User and you |
-| 4 | Run migrations `0007` and `0008` on the live database | You, after the user's yes |
+| 3 | Close the video gap | **Done on 27 Dec**, two smaller Bunny settings left (section 5) |
+| 4 | Run migrations `0007` and `0008` on the live database | **Done on 27 Dec** |
 | 5 | Paste the settings into Vercel, Pro plan. Then bring the branch onto `main` | User, then you after their yes |
 | 6 | Buy a domain, connect it to Vercel and Resend, update Bunny and Google | User or Roshan |
 | 7 | Roshan signs up on the live site. Then make him admin: `npx tsx --env-file=.env.vercel scripts/set-role.ts <email> admin` | Roshan, then you |

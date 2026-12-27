@@ -287,10 +287,10 @@ In the code a sub module is called a **lesson**, as on the student's side.
 | Migration | Adds | Local | Live database |
 |---|---|---|---|
 | `0006` | "What you'll learn" and module pictures | Done | Done |
-| `0007` | "About this module", "Before you start", "Who it's for", and pictures for sub modules. It also copies the texts that were fixed in the code, so nothing is lost. | Done | **Open** |
-| `0008` | A place for a new video to wait while the old one stays | Done | **Open** |
+| `0007` | "About this module", "Before you start", "Who it's for", and pictures for sub modules. It also copies the texts that were fixed in the code, so nothing is lost. | Done | Done (27 Dec) |
+| `0008` | A place for a new video to wait while the old one stays | Done | Done (27 Dec) |
 
-`0007` and `0008` must run on the live database **before** this version goes live (`launch-checklist.md`, step 2). The version that's live now keeps working with them.
+Both ran on the live database on 27 Dec 2026. The older version that's still online keeps working with them.
 
 **No new packages** were added.
 

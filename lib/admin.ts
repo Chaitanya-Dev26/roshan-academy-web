@@ -4,6 +4,7 @@ import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, max, ne, or, sq
 import { db } from "@/db";
 import { announcement, courseModule, lesson, lessonProgress, moduleCover, payment, plan, subscription, user } from "@/db/schema";
 import { isLive } from "@/lib/access-rules";
+import { stillUrl } from "@/lib/bunny";
 import { coverUrl, lessonCoverUrl } from "@/lib/course";
 import { bunnyEnabled, razorpayEnabled } from "@/lib/env";
 import { needOf, type Need } from "@/lib/lesson-state";
@@ -421,7 +422,7 @@ export async function moduleCards() {
         published: m.published,
         /** Its own picture, and what students see on the card without one */
         picture: m.cover ? coverUrl(m.id, m.cover.updatedAt) : null,
-        fallback: first ? (first.cover ? lessonCoverUrl(first.id, first.cover.updatedAt) : first.thumbnailUrl) : null,
+        fallback: first ? (first.cover ? lessonCoverUrl(first.id, first.cover.updatedAt) : stillUrl(first.thumbnailUrl)) : null,
         lessons: m.lessons.length,
         shown: counted.length,
         durationSec: counted.reduce((n, l) => n + (l.durationSec ?? 0), 0),
@@ -478,7 +479,7 @@ export async function moduleForEditing(moduleId: string) {
       picture: l.cover ? lessonCoverUrl(l.id, l.cover.updatedAt) : null,
       pictureSmall: l.cover ? lessonCoverUrl(l.id, l.cover.updatedAt, true) : null,
       /** A frame from the video, used when there's no picture */
-      still: l.thumbnailUrl,
+      still: stillUrl(l.thumbnailUrl),
       resources: l.resources,
     })),
   };

@@ -1,11 +1,31 @@
 # Razorpay integration: finish later
 
-**Status (16 Dec 2026):** all the subscription code is built (Phase 4), but it hasn't been tested against Razorpay yet.
-Opening a Razorpay account needs Roshan's PAN and business details, so connecting it waits until he can sign up.
-Until then the site works normally. Checkout and Billing show "Payments aren't switched on yet", and access
-can still be given by hand from **Admin → Students**.
+**Status (27 Dec 2026):** in the backlog. The code is built and test keys are in `.env.local`, but Razorpay refuses Plans and Subscriptions on this account, so nothing could be created or paid yet. Access can still be given by hand from **Admin → Students**.
 
-Nothing here needs a code change. It's accounts, keys and testing.
+### Where it stopped
+
+| Tried with the test keys | Result |
+|---|---|
+| Payments, orders, customers, invoices, refunds (reading) | Works |
+| `/v1/plans` and `/v1/subscriptions` | `401 {"error":"Unauthorized"}` |
+| The same with Razorpay's own CLI (1.0.9) | Same error |
+| New key secret, adding this Mac's IP address to the key | No change |
+| Creating a plan by hand in the dashboard | Doesn't save (reported by the user) |
+
+The cause isn't known. Razorpay's chatbot said their support has to enable the API. KYC isn't finished, which may be the reason. The user was filling in a support ticket on 27 Dec.
+
+**When support has answered**
+1. Test again: `razorpay subscriptions plans list` with the test keys must not return 401.
+2. Create the six plans: `npm run billing:plans` (database `roshan`). For the demo, put `DATABASE_URL=postgres://postgres@localhost:5433/roshan_demo` in front.
+3. Continue with step 4 in section 3 below.
+4. Make a new key secret. The current ones were pasted into a chat. If an IP address is set on the key, remove it, because the Mac's address changes.
+
+**Before KYC is submitted**
+- Business type: Sole Proprietorship needs two business proofs (for example a Udyam certificate and a postpaid mobile bill). Individual needs none, but whether it may use Subscriptions was not confirmed. Razorpay's pages disagree on whether the type can be changed later.
+- Category: Education, e-learning or coaching.
+- The live site must show prices, legal pages and real contact details.
+
+**If Razorpay says no:** plan B is a one-time payment per month or year, without automatic renewal. Not built, the user hasn't decided.
 
 ---
 

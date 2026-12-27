@@ -4,6 +4,7 @@ import { asc, eq, or } from "drizzle-orm";
 import { db } from "@/db";
 import { courseModule, lesson, lessonProgress } from "@/db/schema";
 import { getAccess } from "@/lib/access";
+import { stillUrl } from "@/lib/bunny";
 import { lessonAccess, type Access, type LessonAccess } from "@/lib/access-rules";
 import { lines, type Tier, type VideoStatus } from "@/lib/course-meta";
 import { goesLive } from "@/lib/lesson-state";
@@ -109,8 +110,8 @@ export const getCourse = cache(async (userId: string, isAdmin: boolean, moduleSl
         description: l.description,
         href: `/learn/${m.slug}/${l.slug}`,
         durationSec: l.durationSec,
-        thumbnailUrl: l.cover ? lessonCoverUrl(l.id, l.cover.updatedAt) : l.thumbnailUrl,
-        thumbnailSmallUrl: l.cover ? lessonCoverUrl(l.id, l.cover.updatedAt, true) : l.thumbnailUrl,
+        thumbnailUrl: l.cover ? lessonCoverUrl(l.id, l.cover.updatedAt) : stillUrl(l.thumbnailUrl),
+        thumbnailSmallUrl: l.cover ? lessonCoverUrl(l.id, l.cover.updatedAt, true) : stillUrl(l.thumbnailUrl),
         bunnyVideoId: l.bunnyVideoId,
         videoStatus: l.videoStatus,
         isFreePreview: l.isFreePreview,

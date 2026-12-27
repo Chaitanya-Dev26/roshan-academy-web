@@ -7,7 +7,7 @@ Everything still open (status on 26 Dec 2026). The details are in the linked doc
 - **Related docs:**
   - `docs/ui-redesign-monochrome.md`: what changed in the redesign, why, and every error along the way
   - `docs/launch-checklist.md`: every step to go live (42 open items)
-  - `docs/razorpay-integration.md`: payments, on hold until Roshan's KYC
+  - `docs/razorpay-integration.md`: payments, waiting for Razorpay's support
   - `docs/platform-plan.md`: how the platform works and what it costs
 
 ---
@@ -15,14 +15,14 @@ Everything still open (status on 26 Dec 2026). The details are in the linked doc
 ## 1. UI redesign: review
 
 - [ ] Go through the pages with `npm run dev:demo` (see `docs/ui-redesign-monochrome.md`, section 1).
-- [ ] Update the live database first: migrations `0007` and `0008` (`docs/launch-checklist.md`, step 2).
+- [x] Update the live database: migrations `0007` and `0008`, done on 27 Dec 2026.
 - [ ] Then merge `feat/ui-v3-light` into `main`. Vercel puts it live.
 - [ ] Remove the sample course from `npm run dev` (`lib/dashboard-demo.ts`) when it's no longer wanted. It never shows on the live site.
 - [ ] Try the site on a real phone, and in Safari.
 
 ## 2. Waiting on Roshan
 
-- [ ] **Razorpay:** KYC (PAN, bank account, business details), then test keys, testing, then live. See `docs/razorpay-integration.md`.
+- [ ] **Razorpay (backlog since 27 Dec 2026):** test keys work, but Razorpay blocks Plans and Subscriptions on the account. Waiting for their support. See `docs/razorpay-integration.md`, "Where it stopped".
 - [ ] **Prices:** the real prices, and with his accountant, whether GST is included.
 - [ ] **Refund rule.** The draft says a full refund within 7 days of the first payment, no refunds on renewals.
 - [ ] **Legal review:** a lawyer reviews Terms, Privacy and Refunds. Then remove the "Draft" banner (`components/legal/LegalPage.tsx`).
@@ -35,19 +35,20 @@ Everything still open (status on 26 Dec 2026). The details are in the linked doc
 
 - [ ] **Accounts:** Vercel Pro, the domain, a paid Neon plan.
 - [ ] **Neon:** a test backup restore. (Database in Singapore, tables, plans and six draft modules: done on 26 Dec 2026.)
-- [ ] **Vercel:** environment variables (prepared in `.env.vercel`), then the domain. The region is set in `vercel.json`.
+- [ ] **Vercel:** the 17 environment variables are in (27 Dec 2026). Open: the Pro plan (it's on the free one), then the domain. The region is set in `vercel.json`.
 - [ ] **Admin account:** Roshan signs up and gets made admin. Delete the test accounts.
-- [ ] **Google login:** add the production redirect address and publish the consent screen.
+- [ ] **Google login:** keys and both addresses work (27 Dec 2026). After the site is live: fill in Branding (homepage, privacy, terms) and publish the app.
 - [ ] **Resend:** verify the email domain (DNS) and set `EMAIL_FROM`.
+- [x] **Bunny, video protection:** CDN token authentication on, and the pictures are signed (27 Dec 2026).
 - [ ] **Bunny:** set the player colour to white, reset the API key and token key that were pasted in chat, add the domain to Allowed domains, and set the webhook address.
 - [ ] **Final check:** run the live-site checks (11 items).
 
 ## 4. Reminders for launch day
 
-- [ ] **Sentry alert:** change it to email only for `production` errors. It emails for local errors too, which is fine while building.
-- [ ] **Sentry test issue:** resolve ROSHAN-ACADEMY-1.
+- [x] **Sentry alert:** emails only for `production` errors (27 Dec 2026).
+- [x] **Sentry test issue:** ROSHAN-ACADEMY-1 is no longer open.
 - [ ] **Sentry IP setting:** decide on Settings → Security & Privacy → "Prevent storing of IP addresses".
-- [ ] **Sentry setup:** add the 4 Sentry variables in Vercel, then invite Roshan as Owner. See checklist step 9.
+- [ ] **Sentry setup:** the 4 variables are in `.env.vercel`, paste them into Vercel with the rest. Then invite Roshan as Owner.
 - [ ] **End-to-end test:** add the payment step to `e2e/journey.spec.ts` once Razorpay test keys exist.
 
 ## 5. Small open questions

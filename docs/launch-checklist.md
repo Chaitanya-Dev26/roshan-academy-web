@@ -36,7 +36,7 @@ The business should own every account, with the developer added as a member. The
   DATABASE_URL="<pooled>" DATABASE_URL_UNPOOLED="<direct>" npm run db:migrate
   ```
   Values set in the shell take priority over `.env.local`.
-- [ ] **D:** Run that command again for migrations `0007` and `0008` (module texts, pictures for sub modules, replacing videos), **before** the new version goes to `main`. Without them the course pages show an error. The version that's live now keeps working with them.
+- [x] (Done on 27 Dec 2026.) **D:** Run that command again for migrations `0007` and `0008` (module texts, pictures for sub modules, replacing videos), **before** the new version goes to `main`. Without them the course pages show an error. The version that's live now keeps working with them.
 - [ ] **D:** Check the backups.
   - Look up the restore window on your Neon plan.
   - Do one practice restore: create a branch from 1 hour ago, check the data is there, then delete the branch.
