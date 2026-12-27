@@ -9,7 +9,8 @@ import { db } from "@/db";
 import { courseModule, lesson, lessonCover, lessonResource, moduleCover, tiers } from "@/db/schema";
 import { bunnyEnabled } from "@/lib/env";
 import { createVideo, embedUrl, signUpload, type UploadTicket } from "@/lib/bunny";
-import { deleteVideos, noNextVideo, showPicture, syncFromBunny } from "@/lib/videos";
+import { bunnyWorks, solved, tellBunny } from "@/lib/problems";
+import { deleteVideos, noNextVideo, showPicture, syncFromBunny, VIDEO_PROBLEMS } from "@/lib/videos";
 import { requireAdmin } from "@/lib/session";
 import { lines, SLUG_RE, type VideoStatus } from "@/lib/course-meta";
 import { madeFrom, placeAt, uniqueSlug } from "@/lib/content-order";
@@ -356,6 +357,7 @@ export async function deleteLesson(lessonId: string) {
   if (!isId(lessonId)) return;
   const [row] = await db.delete(lesson).where(eq(lesson.id, lessonId)).returning({ moduleId: lesson.moduleId, videoId: lesson.bunnyVideoId, nextId: lesson.nextVideoId });
   if (row) after(() => deleteVideos([row.videoId, row.nextId]));
+  solved({ kinds: VIDEO_PROBLEMS, subject: lessonId });
   refresh();
   redirect(row ? `/admin/content/${row.moduleId}` : "/admin/content");
 }
@@ -394,7 +396,7 @@ export async function startUpload(lessonId: string): Promise<StartUploadResult> 
   try {
     videoId = (await createVideo(videoTitle)).guid;
   } catch (e) {
-    console.error("[bunny] create video failed", e);
+    tellBunny(e, "POST /admin/content, starting an upload");
     return { ok: false, error: "Couldn't reach the video service. Try again in a minute." };
   }
 
@@ -412,6 +414,8 @@ export async function startUpload(lessonId: string): Promise<StartUploadResult> 
     after(() => deleteVideos([videoId]));
     return { ok: false, error: "This sub module no longer exists." };
   }
+  bunnyWorks();
+  solved({ kinds: VIDEO_PROBLEMS, subject: lessonId });
   // An earlier try that failed, or that was still being prepared
   after(() => deleteVideos([earlier]));
   refresh();
@@ -424,6 +428,7 @@ export async function finishUpload(lessonId: string, videoId: string) {
   await requireAdmin();
   if (!isId(lessonId)) return;
   const mine = eq(lesson.id, lessonId);
+  solved({ kinds: ["upload-stopped"], subject: lessonId });
   await db.update(lesson).set({ videoStatus: "processing" }).where(and(mine, eq(lesson.bunnyVideoId, videoId), eq(lesson.videoStatus, "uploading")));
   await db.update(lesson).set({ nextVideoStatus: "processing" }).where(and(mine, eq(lesson.nextVideoId, videoId), eq(lesson.nextVideoStatus, "uploading")));
   refresh();
@@ -443,10 +448,15 @@ export async function cancelUpload(lessonId: string): Promise<Result> {
     await tx.update(lesson).set(row.nextId ? noNextVideo : noVideo).where(eq(lesson.id, lessonId));
     return [row.nextId ?? row.videoId];
   });
+  solved({ kinds: ["video-failed", "upload-stopped"], subject: lessonId });
   after(() => deleteVideos(videoIds));
   refresh();
   return {};
 }
+
+/** How often in a row Bunny didn't say how far a video is */
+let missed = 0;
+const MISSES = 3;
 
 export type VideoState = { lessonId: string; status: VideoStatus; progress: number };
 
@@ -465,11 +475,14 @@ export async function checkVideos(lessonIds: string[]): Promise<VideoState[]> {
     ).map((r) => (r.nextId ? { lessonId: r.lessonId, videoId: r.nextId, status: r.nextStatus, progress: r.nextProgress } : r));
 
   const before = await load();
-  await Promise.all(
-    before
-      .filter((r) => r.videoId && (r.status === "uploading" || r.status === "processing"))
-      .map((r) => syncFromBunny(r.videoId!).catch((e) => console.error("[bunny] status check failed", e))),
-  );
+  const waiting = before.filter((r) => r.videoId && (r.status === "uploading" || r.status === "processing"));
+  const failed = (await Promise.allSettled(waiting.map((r) => syncFromBunny(r.videoId!)))).flatMap((r) => (r.status === "rejected" ? [r.reason as unknown] : []));
+  // The page asks every few seconds, so one miss means nothing
+  if (failed.length && ++missed === MISSES) tellBunny(failed[0], "POST /admin/content, checking a video");
+  else if (!failed.length && waiting.length) {
+    if (missed >= MISSES) bunnyWorks();
+    missed = 0;
+  }
   const now = await load();
   if (now.some((r) => r.status !== before.find((b) => b.lessonId === r.lessonId)?.status)) refresh();
   return now.map(({ lessonId, status, progress }) => ({ lessonId, status, progress }));
@@ -492,6 +505,7 @@ export async function removeVideo(lessonId: string): Promise<Result> {
     await tx.update(lesson).set({ ...noVideo, ...noNextVideo }).where(eq(lesson.id, lessonId));
     return row ? [row.videoId, row.nextId] : [];
   });
+  solved({ kinds: VIDEO_PROBLEMS, subject: lessonId });
   after(() => deleteVideos(videoIds));
   refresh();
   return {};

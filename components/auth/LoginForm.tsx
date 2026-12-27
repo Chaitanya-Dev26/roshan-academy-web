@@ -113,6 +113,7 @@ export default function LoginForm({ google }: { google: boolean }) {
         {/* Shown even before Google sign-in is configured, so the design can be reviewed */}
         <GoogleButton
           next={next}
+          onProblem={setNotice}
           className={`${btnSecondary} w-full gap-3 disabled:opacity-70`}
           onUnavailable={
             google

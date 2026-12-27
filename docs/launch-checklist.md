@@ -5,7 +5,7 @@ Everything needed to take the platform from the developer's laptop to a live sit
 **Who does it:** **R** = Roshan (his accounts, documents or decisions), **D** = developer.
 
 Related docs:
-- `docs/razorpay-integration.md`: payments, which are on hold until Roshan's Razorpay KYC is done
+- `docs/razorpay-integration.md`: payments. They work in Test Mode; live keys need Roshan's KYC
 - `docs/platform-plan.md`: how the platform works and what each service costs
 
 ---
@@ -62,7 +62,8 @@ The business should own every account, with the developer added as a member. The
 | `RESEND_API_KEY` / `EMAIL_FROM` | From step 6, e.g. `Roshan Trading Academy <hello@<domain>>` |
 | `BUNNY_STREAM_*` (5 values) | From step 7 |
 | `NEXT_PUBLIC_SENTRY_DSN` / `SENTRY_ORG` / `SENTRY_PROJECT` / `SENTRY_AUTH_TOKEN` | From step 9 |
-| `RAZORPAY_*` (3 values) | Only when payments go live. Leave them out until then, and the site shows "Payments aren't switched on yet" |
+| `RAZORPAY_*` (3 values) | Test keys for showing it, live keys after the KYC. Without them nobody can buy a plan |
+| `RAZORPAY_TEST_EMAILS` | Only with test keys: the accounts that may try paying on the live site, separated by commas |
 
 - [ ] **R + D:** Add the domain in Vercel → Domains and set the DNS records it shows. HTTPS is automatic.
 
@@ -122,7 +123,7 @@ The business should own every account, with the developer added as a member. The
 
 - [ ] **R:** Decide the real prices. **D:** Update `lib/content.ts` → `pricing`, then run `npm run billing:plans` against production. This creates the Razorpay plans and keeps the landing page and checkout in sync.
 - [ ] **R:** Decide GST with his accountant: are prices inclusive or exclusive?
-- [ ] **R:** Decide the refund rule. The draft says a full refund within 7 days of the first payment, no refunds on renewals.
+- [ ] **R:** Confirm the refund rule. The site says: no refunds, cancel anytime and watch until the paid day.
 - [ ] **R:** Get the Terms, Privacy and Refund pages reviewed by a lawyer.
   - **D:** Update the text in `app/(legal)/`.
   - **D:** Remove the "Draft" banner in `components/legal/LegalPage.tsx`.
@@ -154,7 +155,7 @@ The business should own every account, with the developer added as a member. The
 | Login | Email verification required. Passwords stored as secure hashes. Limits on login, sign-up, password reset and password change attempts (stored in the database so they work on Vercel). |
 | Admin | Every admin page and every admin action checks the admin role on the server, not only in the menu. |
 | Students' data | Each action only reads or changes the signed-in student's own records (progress, plan, devices). |
-| Payments | Razorpay's secret key stays on the server. Payment and webhook signatures are checked with constant-time comparison. Duplicate webhooks are ignored. |
+| Payments | Razorpay's secret key stays on the server. Only Razorpay's own answer opens a plan, never the browser. Webhook signatures are checked with constant-time comparison, and duplicates are ignored. |
 | Video | Signed player links that expire after 1 hour, a domain lock, and a faint moving email watermark (`WATERMARK_VIDEOS` in `lib/course-meta.ts`). |
 | Account sharing | At most 2 logged-in devices per student (`MAX_DEVICES` in `lib/device-limit.ts`). Admins are exempt. |
 | Browser | Security headers: no framing by other sites, no MIME sniffing, HTTPS only (HSTS), a strict referrer policy, and camera, mic and location turned off. |

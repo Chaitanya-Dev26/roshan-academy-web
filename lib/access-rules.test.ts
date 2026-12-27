@@ -28,6 +28,10 @@ describe("isLive", () => {
     assert.equal(isLive(sub({ provider: "manual", currentEnd: null }), now), true);
   });
 
+  it("a paid plan without an end date gives no access: only given access can be endless", () => {
+    for (const status of ["active", "pending"] as const) assert.equal(isLive(sub({ status, currentEnd: null }), now), false, status);
+  });
+
   it("pending (Razorpay retrying a failed payment) keeps access", () => {
     assert.equal(isLive(sub({ status: "pending" }), now), true);
   });

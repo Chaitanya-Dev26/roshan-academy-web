@@ -1,6 +1,6 @@
 # Handover: Roshan Trading Academy
 
-You're taking over this project from another AI worker. This text was written on 26 December 2026. It was checked that day against the code, the databases and the services, and a second reader went through about 200 of its statements. Read all of it before you do anything.
+You're taking over this project from another AI worker. This text was written on 26 December 2026 and updated on 27 December. It was checked against the code, the databases and the services, and a second reader went through about 200 of its statements. Read all of it before you do anything.
 
 **Three rules first**
 
@@ -40,21 +40,22 @@ All three also promise things that don't exist yet, such as a community, live se
 
 ## 2. Where it stands
 
-The code is finished and tested on the user's Mac, but the site is **not live**. What's missing: the user's review of the new design, accounts, settings, one security fix, and Roshan's content.
+The code is finished and tested on the user's Mac, and the site is **live since 27 Dec 2026**, but not ready for students. What's missing: a domain for emails, Razorpay on the live site, and Roshan's content.
 
-| What | State on 26 Dec 2026 |
+| What | State on 27 Dec 2026 |
 |---|---|
-| Live address | https://roshan-academy-web.vercel.app shows an old version with only the landing page. `/login` gives 404 |
-| Last build on Vercel | Failed (commit `56ec929`). The cause is almost certainly missing settings, see Vercel in section 5 |
-| Live database | On Neon. All 9 migrations (since 27 Dec), 6 plans, 6 hidden modules, 0 users, 0 lessons |
+| Live address | https://roshan-academy-web.vercel.app is the new site since 27 Dec 2026 (`2ab9824`). Tested: all public pages, database, Google login up to Google's page, webhook signature |
+| Last build on Vercel | Worked (27 Dec, `main`). The account is on the free plan, which doesn't allow commercial sites |
+| Live database | On Neon. All 9 migrations (since 27 Dec), 6 plans, 6 hidden modules. The user's own account is admin there. They published a module called "test" with a 2-second video, to be hidden or deleted |
 | Services that work | Neon and Bunny. Sentry receives errors. Resend only in test mode |
-| Services not finished | Razorpay (blocked by them), Google login (keys work, not published), an own domain |
+| Payments | Work in Test Mode on the user's Mac. **Not committed yet** (check `git status`), and the live site has no Razorpay keys |
+| Services not finished | Razorpay (live site, KYC, live keys), an own domain |
 
 **Git**
 
 - Private repository: `https://github.com/Chaitanya-Dev26/roshan-academy-web`. It starts **inside** the `web` folder, so a fresh clone is a folder called `roshan-academy-web` with the same content.
 - Working branch: `feat/ui-v3-light`. `main` is what goes live, and it's what a fresh clone opens.
-- **Everything described here is on GitHub, on the working branch.** `main` is still at `56ec929`, from **before** the black-and-white redesign.
+- **Everything described here is on GitHub, on the working branch.** `main` has the same since 27 Dec.
 - The two newest commits are "Rebuild the admin and student pages in black and white" (`cf248e7`) and, after it, "Rebuild the module editor and add a handover" (with migrations `0007` and `0008` and this file).
 
 **Check now which version you have:**
@@ -109,9 +110,11 @@ A demo made this way has no video to play, because it borrows one from `roshan`.
 
 | Command | Database | What students see |
 |---|---|---|
-| `npm run dev:demo` | `roshan_demo`: 133 students, 6 full modules | That database. **Use this one** |
+| `npm run dev:demo` | `roshan_demo`: 4 accounts, 7 modules | That database. **Use this one** |
 | `npm run dev` | `roshan`: nearly empty | A built-in sample course from `lib/dashboard-demo.ts`, **not** the database |
 | `SAMPLE_DATA=off npm run dev` | `roshan` | That database |
+
+The demo had 131 made-up students, payments and announcements. On 27 Dec the user had them removed, to test payments with real numbers. A backup from before that is on the user's Mac: `~/.local/share/roshan-academy/demo-before-erasing-2026-12-27.dump` (`pg_restore`, see above). `npm run demo:setup` would bring made-up students back, and wipe the user's own things.
 
 `dev:demo` starts Postgres itself. For the other two, run `npm run db:up` after a restart of the computer.
 
@@ -159,7 +162,7 @@ Not used here, so don't look for them: Prisma, Supabase, Firebase, Clerk, NextAu
 
 **What you can reach yourself:** on the user's Mac, `gh` (GitHub) and the Sentry command line tool (`~/.local/bin/sentry`) are logged in, and the Bunny key in `.env.local` can read and change the video library. The Vercel command line tool (`npx vercel@latest`) is logged in since 27 Dec. There's no login for Neon's dashboard, Resend, Razorpay or Google Cloud. The user does those steps.
 
-### Vercel (hosting): connected, not working yet
+### Vercel (hosting): live
 
 - **Why:** made by the makers of Next.js, no server to look after, HTTPS included.
 - **State:** every push to GitHub starts a build. The builds on 26 Dec failed because the project had no settings (Vercel's log: "Invalid environment variables"). They're in since 27 Dec.
@@ -208,22 +211,23 @@ Not used here, so don't look for them: Prisma, Supabase, Firebase, Clerk, NextAu
 - **To finish:** buy a domain → Resend → Domains → Add domain → add the DNS records it shows → wait for "Verified" → set `EMAIL_FROM` to an address on that domain, in Vercel → redeploy → try sign-up and password reset with a normal Gmail address.
 - The API key may only send. Whether a domain is verified can only be seen in Resend's dashboard.
 
-### Razorpay (payments): in the backlog, blocked by Razorpay
+### Razorpay (payments): works in Test Mode
 
 - **Why:** made for India: UPI Autopay, cards, the central bank's rules for recurring payments, automatic retries. Stripe is invite-only for Indian businesses.
-- **State (27 Dec 2026):** the code is written, but it has **never taken a payment**. Test keys are in `.env.local` and work, except for plans and subscriptions: Razorpay answers 401 for those, also in its own CLI. Only their support can enable it. Everything tried and what to do next is in `docs/razorpay-integration.md`, "Where it stopped".
+- **State (27 Dec 2026):** paying by card and UPI, cancelling and refunds work on the user's Mac with real test payments. Test keys are in `.env.local`, and the six test plans are connected to the demo database. Everything about it is in `docs/razorpay-integration.md`.
+- **The rules** (the user's decision, Roshan still has to confirm): no refunds, a student can only stop paying and keeps watching until the paid day.
 - **Until then:** Roshan can open a plan for someone by hand: Admin → Students → a student → Give access.
-- **Settings:** `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
-- **To finish:** follow `docs/razorpay-integration.md`: test keys → `npm run billing:plans` → webhook → the test list → KYC approved → live keys. Before approving, Razorpay checks that the site shows prices, terms, privacy, refunds and real contact details. Some page texts quoted in that document have changed since.
+- **Settings:** `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, all three or nobody can pay. `RAZORPAY_TEST_EMAILS` names the accounts that may pay on the live site while it has test keys.
+- **To finish:** follow `docs/razorpay-integration.md`, sections 6 and 7: test keys and the webhook on the live site → KYC approved → live keys. Before approving, Razorpay checks that the site shows prices, terms, privacy, refunds and real contact details.
 - With keys set, `billing:plans` makes plans at Razorpay that can't be edited afterwards.
 - Renewals above ₹15,000 need the student's approval every time (a central bank rule). That affects the yearly Pro and Mentorship plans.
 
-### Google login: connected, not published yet
+### Google login: works
 
 - **Why:** one tap, no password, and the email is already confirmed.
-- **State (27 Dec 2026):** keys are in `.env.local` and `.env.vercel`. Google accepts them, with `http://localhost:3000` and the live address as origin and `/api/auth/callback/google` as redirect address. The app is still in "Testing", so only test users added under Audience can log in.
+- **State (27 Dec 2026):** keys are in `.env.local` and `.env.vercel`. Google accepts them, with `http://localhost:3000` and the live address as origin and `/api/auth/callback/google` as redirect address. The user published the app at Google and logged in on the live site.
 - **To finish**
-  1. After the new site is live: Google Auth Platform → Branding: homepage `https://<site>`, privacy policy `https://<site>/privacy`, terms `https://<site>/terms`. Then Audience → Publish app. Google asks for these addresses, and before that `/privacy` gives 404.
+  1. ~~Branding and Publish app.~~ Done on 27 Dec. Still to try: a Gmail address that was never a test user.
   2. With an own domain: add it to the client (origin and redirect address) and change the addresses in Branding.
 
 ### Sentry (error reports): connected
@@ -231,9 +235,8 @@ Not used here, so don't look for them: Prisma, Supabase, Firebase, Clerk, NextAu
 - **Why:** tells us when something breaks for a student. The free plan is enough. No personal data is sent.
 - **State (27 Dec 2026):** organisation `roshan-trading-academy`, project `roshan-academy`. The email alert only reports the `production` environment. The build key `vercel-builds` is made; `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` are in `.env.vercel`. 17 open issues, all from development.
 - **To finish**
-  1. After the site is live: check that a test error arrives, with readable code locations and without email or IP address.
-  2. Ask whether to switch on "Prevent storing of IP addresses" (off on 26 Dec).
-  3. Invite Roshan as Owner.
+  1. ~~Test error, IP addresses.~~ Done on 27 Dec: a test error from the live site arrived with high priority, and storing IP addresses is prevented. Alert emails go to the only member, the developer's account.
+  2. Invite Roshan as Owner.
 
 ### Domain: none yet
 
@@ -261,6 +264,7 @@ db/migrations/          0000 to 0008
 lib/                    rules and data, see below
 scripts/                local database, demo data, first modules, plans, roles
 e2e/                    browser tests
+tests/                  payment tests, with a pretend Razorpay
 docs/                   documents, see below
 ```
 
@@ -278,7 +282,11 @@ docs/                   documents, see below
 | `uploads.ts` | Uploads in the browser that go on while moving between pages |
 | `autosave.ts` | Texts that save themselves |
 | `lesson-state.ts` | What goes live, the numbers students see, what needs attention |
-| `razorpay.ts`, `billing.ts` | Payments |
+| `checkout.ts` | Buying and cancelling a plan |
+| `billing.ts`, `billing-rules.ts` | Keeping our tables in step with Razorpay, and the rules for it |
+| `razorpay.ts` | Talking to Razorpay |
+| `report.ts`, `error-privacy.ts` | Telling Sentry about problems, without private data |
+| `reach.ts` | What a button does when the server can't be reached |
 | `email.ts` | The five emails |
 | `content.ts` | Prices, business details and part of the landing page texts. **Placeholders** |
 | `dashboard-demo.ts` | The sample course for `npm run dev`. Stays until the user says otherwise. `scripts/seed-demo.ts` builds the demo database from it, so deleting it needs more than its own list says |
@@ -311,7 +319,6 @@ docs/                   documents, see below
 - `launch-checklist.md`: it lists a domain lock for videos as done. There isn't one. Its Bunny part doesn't mention CDN tokens and MP4 fallback. It puts Roshan's account before the emails, but he needs the emails first. The connection strings and the Vercel project are done, although they're still open there.
 - `remaining-work.md`: it names branches and a tag that were deleted. Keep the two local test accounts, the browser tests need the admin one.
 - `platform-plan.md`: there's no daily check against Razorpay, no welcome or receipt email and no watching for unusual activity. Player links last 1 hour, not a few. Protection layers 3 to 6 aren't switched on. The status `authenticated` doesn't open lessons. The columns of `plan` have other names.
-- `razorpay-integration.md`: some quoted page texts are old, for example "Payment successful" is now "Payment received". The legal pages exist.
 - `.env.example` says the Google button is hidden without settings, and `README.md` says all texts are in `lib/content.ts`. Both are wrong.
 
 ## 7. Database
@@ -343,7 +350,7 @@ docs/                   documents, see below
 
 ## 8. How the important things work
 
-**Who can open what.** `lessonAccess()` in `lib/access-rules.ts`: an admin sees everything; hidden things don't exist for students; a free preview opens for anyone logged in; otherwise the plan must be at least the module's `min_tier`. If someone has several subscriptions, the best one counts. A Razorpay plan that's active or waiting for a retry keeps working 3 days after its end, in case a renewal arrives late. Cancelled plans and access given by hand end exactly on their date, and access by hand without a date never ends.
+**Who can open what.** `lessonAccess()` in `lib/access-rules.ts`: an admin sees everything; hidden things don't exist for students; a free preview opens for anyone logged in; otherwise the plan must be at least the module's `min_tier`. If someone has several subscriptions, the best one counts. A Razorpay plan that's active or waiting for a retry keeps working 3 days after its end, in case a renewal arrives late. Cancelled plans and access given by hand end exactly on their date. Access by hand without a date never ends, a paid plan without a date opens nothing.
 
 **Where it's checked.** Every page and every server action checks this itself. `proxy.ts` only looks for a cookie. The admin check is in each page, not in the shared admin layout, because layouts don't run again when moving between pages. The one exception is the module editor: its own layout draws everything and does the check.
 
@@ -357,7 +364,7 @@ docs/                   documents, see below
 
 **Pictures.** Cropped to 16:9 and made small in the browser, at most 600 KB, JPG, PNG or WebP. They're stored **in the database** and sent by `/api/covers/…` to logged-in people only. No file storage service is needed.
 
-**Paying (never tested for real).** `startCheckout()` makes the subscription at Razorpay, the student pays in Razorpay's window, `confirmCheckout()` checks the signature, and webhooks keep it up to date. Every event is handled once.
+**Paying.** `openCheckout()` makes the subscription at Razorpay, and the student pays in Razorpay's window. After that, and at every webhook, cancellation and visit to Billing, `syncById()` asks Razorpay for the plan and its paid bills and saves that. What the browser says never opens anything. One checkout at a time per student. What happens when something fails is in `docs/razorpay-integration.md`, section 3.
 
 **Emails.** Confirm address, reset password, payment failed, access paused, plan cancelled. Nothing else sends email.
 
@@ -379,7 +386,7 @@ docs/                   documents, see below
 2. Nobody but the Resend account's owner can sign up (section 5, Resend).
 3. The landing page shows made-up numbers ("12,000+" students taught, 4.9/5), testimonials and photos. An old version of it with the same numbers and testimonials is already public. The contact details are placeholders and the legal pages are drafts. Never write claims about profits or returns: India's market regulator (SEBI) is strict about that.
 4. "Watch a free lesson" at the top of the landing page does nothing. It points to a section `#lesson` that isn't there any more.
-5. Google login only works for test users until the app is published at Google (section 5, Google login).
+5. Payments: students who want another plan have to cancel and wait until the paid time is over. More open points in `docs/razorpay-integration.md`, section 8.
 6. Deleting a student from the database also deletes their payments, but the privacy page says billing records are kept, typically 8 years. A running Razorpay subscription wouldn't be cancelled either. Solve both before building "Delete student".
 7. `npm audit` reports 6 problems, one of them critical (`cross-spawn`). All are in development tools, not in the running site, and the critical one only affects Windows. `npm audit fix` should solve `cross-spawn` and `minimatch`. The other four belong to `drizzle-kit`. Don't use `--force`: it would replace `drizzle-kit` with the much older version 0.18.
 
@@ -391,13 +398,13 @@ docs/                   documents, see below
 | 2 | Look through the new admin and student pages and say yes to them, or what to change. The user hasn't done that yet | User |
 | 3 | Close the video gap | **Done on 27 Dec**, two smaller Bunny settings left (section 5) |
 | 4 | Run migrations `0007` and `0008` on the live database | **Done on 27 Dec** |
-| 5 | Paste the settings into Vercel, Pro plan. Then bring the branch onto `main` | User, then you after their yes |
+| 5 | Settings into Vercel, branch onto `main` | **Done on 27 Dec**. Open: the Pro plan |
 | 6 | Buy a domain, connect it to Vercel and Resend, update Bunny and Google | User or Roshan |
 | 7 | Roshan signs up on the live site. Then make him admin: `npx tsx --env-file=.env.vercel scripts/set-role.ts <email> admin` | Roshan, then you |
 | 8 | Real prices, GST, refund rule, business details, texts, photos, lawyer's check of the legal pages | Roshan, then you |
 | 9 | Decide about community, live sessions and calls | Roshan |
 | 10 | Upload the real lessons, only after step 3 | Roshan |
-| 11 | Razorpay: KYC, test mode, live | Roshan, then you |
+| 11 | Razorpay: test mode works on the Mac (27 Dec). Open: commit it, test keys and webhook on the live site, KYC, live keys | User, Roshan, then you |
 | 12 | Sentry settings, then the live checks in `launch-checklist.md`, section 11 | User and you |
 | 13 | Small: the two buttons that do nothing, a way to delete a student, trying the site on a real phone and in Safari | You, user |
 
@@ -436,6 +443,7 @@ git add -A -- . ':!landing-inspo1.jpg' ':!landing-inspo2.jpg'
 ## 13. Traps
 
 - **This Next.js is newer than what you know.** Read the guide in `node_modules/next/dist/docs/` before writing code (`AGENTS.md` says so too). The file is `proxy.ts`, not `middleware.ts`.
+- **Next prepares pages in the background** while a link to them is on the screen. If a page changes data or asks another service while it's drawn, put `await connection()` before that (see `billing/page.tsx`).
 - **Cache Components is on.** Whatever reads the session, the address or live data must be inside `<Suspense>`. After a change, server actions call `refresh()` from `next/cache`.
 - **A page you left stays hidden in the browser.** Tests must look for *visible* elements, and the video has to be paused by code.
 - **In `startTransition(async …)`** a state change made before the first `await` only shows at the end. Clear old messages before you call it.
@@ -449,16 +457,17 @@ git add -A -- . ':!landing-inspo1.jpg' ':!landing-inspo2.jpg'
 ## 14. Tests
 
 ```bash
-npm run typecheck && npm run lint && npm test                # 61 unit tests
+npm run typecheck && npm run lint && npm test                # 77 unit tests
+npm run test:payments                                        # 50 payment cases, needs the local Postgres
 npm run build                                                # works while the demo is running
 RESEND_API_KEY= PW_CHANNEL=chrome npm run test:e2e           # 5 browser tests
 ```
 
-- All passed on 26 Dec 2026.
+- The first three lines passed on 27 Dec 2026, the browser tests last on 26 Dec.
 - On a fresh clone, run `npx next typegen` first, or the type check fails.
 - **Ask before the browser tests**, because the demo has to be stopped for them. They use the database `roshan` and port 3000, start the site themselves, and delete the student and module they made. Postgres must be running.
 - They need `admin-test@example.test` as an admin in `roshan`. On a new computer, make that account first. The video test is skipped if there's no free lesson with a finished video.
-- **Never tested:** paying, Safari, Firefox, a real phone, dragging with a finger, screen readers, very large files.
+- **Never tested:** renewals and webhooks sent by Razorpay itself, Safari, Firefox, a real phone, dragging with a finger, screen readers, very large files.
 
 ## 15. What was done so far
 
@@ -471,6 +480,8 @@ RESEND_API_KEY= PW_CHANNEL=chrome npm run test:e2e           # 5 browser tests
 | 26 Dec | Live database made. Admin and student pages rebuilt in black and white, demo database added | `cf248e7` |
 | 26 Dec | Module pages rebuilt: one page that looks like the student's, pictures for modules and sub modules, everything saves by itself | The commit after `cf248e7` |
 | 26 Dec | All services checked. The video gap was found | No change made |
+| 27 Dec | Video gap closed, live database updated, site live, Google and Sentry finished | `2ab9824` |
+| 27 Dec | Payments rebuilt after the first real test payment showed mistakes: paid but not saved, paying twice, charges after cancelling, refunds ignored. No-refund rule, demo emptied | Not committed when this was written |
 
 ## 16. Start here
 
@@ -480,3 +491,8 @@ RESEND_API_KEY= PW_CHANNEL=chrome npm run test:e2e           # 5 browser tests
 4. If the project was moved to another computer, give the user the commands from section 3.
 5. Run the type check, lint and unit tests.
 6. Tell the user in a few lines what you found and what differs from this text. Then suggest the first open step from section 10 and wait for their answer.
+
+
+## Problems page and plain messages (27 Dec 2026)
+
+Payments, videos, emails, login and crashes are built, not committed: see `docs/problems.md`. The daily payment check is postponed until just before the first real payment. The live database needs migration 0009 before this version is deployed.

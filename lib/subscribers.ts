@@ -56,6 +56,8 @@ export type SubState = "active" | "ending" | "problem" | "ended" | "unpaid";
 
 export function subState(s: Sub, now: Date): SubState {
   if (s.status === "created" || s.status === "authenticated") return "unpaid";
+  // Closed before the first payment: an abandoned checkout, not a subscriber who left
+  if (s.provider === "razorpay" && !s.currentEnd && (s.status === "cancelled" || s.status === "expired")) return "unpaid";
   if (s.status === "pending" || s.status === "halted" || s.status === "paused") return "problem";
   if (!isLive(s, now)) return "ended";
   return s.cancelAtPeriodEnd || s.status === "cancelled" || s.status === "completed" ? "ending" : "active";

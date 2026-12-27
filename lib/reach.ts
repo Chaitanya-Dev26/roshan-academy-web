@@ -5,6 +5,13 @@ import { unstable_rethrow } from "next/navigation";
 
 const NO_ANSWER = "That didn't work. Check your connection and try again.";
 
+/** Does our site answer? Browsers often say "online" on a Wi-Fi without internet, so this really asks. */
+export const siteAnswers = () =>
+  fetch("/robots.txt", { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(5000) }).then(
+    () => true,
+    () => false,
+  );
+
 /**
  * Runs a server action. If the server can't be reached the answer is a message, where an uncaught error would replace
  * the whole page. An action that ends by opening another page arrives here as an error too: that one goes on.
@@ -18,16 +25,22 @@ export async function reach<T>(run: () => Promise<T>): Promise<T | { error: stri
   }
 }
 
+/** An action that ends by opening another page (e.g. the login) arrives as an "error". Next is already going there. */
+export function opensPage(e: unknown) {
+  try {
+    unstable_rethrow(e);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 /** For an action that ends by opening another page: `done` runs in the browser once it has worked */
 export async function thenLeave(run: () => Promise<unknown>, done: () => void) {
   try {
     await run();
   } catch (e) {
-    try {
-      unstable_rethrow(e);
-    } catch {
-      done();
-    }
+    if (opensPage(e)) done();
     throw e;
   }
 }

@@ -5,7 +5,8 @@ import { business } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Refund & Cancellation Policy" };
 
-// PLACEHOLDER policy: Roshan decides the actual refund rules (e.g. a 7-day window or no refunds)
+// Rule from 27 Dec 2026: no refunds, except for double or wrong charges. Roshan still has to confirm it, and a lawyer
+// has to check the text. Billing, checkout, the terms, the FAQ and the cancellation email say the same.
 export default function RefundsPage() {
   return (
     <LegalPage
@@ -17,28 +18,27 @@ export default function RefundsPage() {
           body: [
             <>
               Cancel from the <Link href="/billing" className="text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-fg">Billing</Link> page whenever you like. The
-              cancellation takes effect at the end of your current billing period: you keep full access until then, and no further payments are taken.
+              renewal stops right away and no further payments are taken. You can keep watching until the end of the month or year you&apos;ve paid for.
             </>,
           ],
         },
         {
           heading: "Refunds",
           body: [
-            "First purchase: if you're not happy, email us within 7 days of your first payment and we'll refund it in full. This applies once per person.",
-            "Renewals: renewal payments aren't refundable, but you can cancel at any time to stop the next one.",
-            "Duplicate or wrong charges: if you were charged twice or by mistake, we'll refund the extra charge in full.",
+            "Payments aren't refunded. That includes the month or year that's already running when you cancel. You can watch the free lessons first, to see if the course is right for you.",
+            "Double or wrong charges are the exception: if you were charged twice or by mistake, we'll refund the extra charge in full.",
           ],
         },
         {
           heading: "How refunds are paid",
           body: [
-            "Approved refunds go back to the original payment method through Razorpay, usually within 5 to 7 working days, depending on your bank.",
+            "A refund for a double or wrong charge goes back to the original payment method through Razorpay, usually within 5 to 7 working days, depending on your bank.",
           ],
         },
         {
           heading: "When access ends",
           body: [
-            "If a refund is issued, access to paid lessons ends when the refund is processed. Your account, progress and free-preview lessons stay available.",
+            "If you cancel, the paid lessons lock when the time you've paid for is over. If a payment is returned to you, the access it paid for ends then. Your account, progress and free-preview lessons stay available.",
           ],
         },
         {

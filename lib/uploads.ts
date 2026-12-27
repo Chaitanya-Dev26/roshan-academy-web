@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { Upload } from "tus-js-client";
 import { cancelUpload, checkVideos, finishUpload, startUpload } from "@/app/(admin)/admin/content/actions";
 import { saveNow } from "@/lib/autosave";
+import { messageOf, report } from "@/lib/report";
 
 /**
  * Video uploads, straight from the browser to Bunny Stream with TUS (resumable), using a short-lived signature
@@ -152,6 +153,7 @@ async function send(lessonId: string) {
       },
       onError: (err) => {
         console.error("[upload]", err);
+        report({ what: "upload", lessonId, message: messageOf(err) });
         stop("The upload stopped. Check your connection, then try again.");
       },
       onSuccess: () => {

@@ -23,6 +23,7 @@ const adminPages: SearchItem[] = [
   { group: "Pages", label: "Payments", detail: "Admin", href: "/admin/subscriptions/payments" },
   { group: "Pages", label: "Students", detail: "Admin", href: "/admin/students" },
   { group: "Pages", label: "Announcements", detail: "Admin", href: "/admin/announcements" },
+  { group: "Pages", label: "Problems", detail: "Admin", href: "/admin/problems" },
 ];
 
 const LIMIT = 8;

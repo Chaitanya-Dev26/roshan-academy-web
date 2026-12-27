@@ -43,7 +43,8 @@ export function isLive(sub: SubscriptionLike, now: Date): boolean {
     // Paid up, or a renewal payment is being retried by Razorpay: keep access
     case "active":
     case "pending":
-      if (end === undefined) return true;
+      // Only access that was given can be without an end date. A paid plan always has one.
+      if (end === undefined) return sub.provider === "manual";
       return now.getTime() < end + (sub.provider === "razorpay" ? RENEWAL_GRACE_MS : 0);
     // Cancelled (or all cycles done): access until the end of what was paid for
     case "cancelled":

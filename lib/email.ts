@@ -1,27 +1,38 @@
 import { after } from "next/server";
 import { Resend } from "resend";
 import { env } from "@/lib/env";
+import { inShort } from "@/lib/problem-mail";
+import { emailTrouble } from "@/lib/problem-texts";
+import { solved, tell } from "@/lib/problems";
 
 const resend = env.RESEND_API_KEY ? new Resend(env.RESEND_API_KEY) : null;
 
-type Email = { to: string; subject: string; html: string; text: string };
+type Email = {
+  /** After "They didn't get …", for the admin when it can't be sent */
+  about: string;
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+};
 
-async function deliver(email: Email) {
+async function deliver({ about, ...email }: Email, userId: string) {
   if (!resend) {
     // Development fallback: print the email so links can be clicked from the terminal
     console.info(`\n✉️  [email] to=${email.to}\n   subject: ${email.subject}\n${email.text}\n`);
     return;
   }
-  const { error } = await resend.emails.send({ from: env.EMAIL_FROM, ...email });
-  if (error) console.error("[email] send failed", error);
+  const { error } = await resend.emails.send({ from: env.EMAIL_FROM, ...email }).catch((e: unknown) => ({ error: { name: "no_answer", message: inShort(e), statusCode: null } }));
+  if (!error) return solved({ kinds: ["email-failed"], userId });
+  tell("email-failed", { userId, details: { what: about, ...emailTrouble(error) }, technical: inShort(`Resend: ${error.statusCode ?? "no status"} ${error.name}: ${error.message}`) });
 }
 
 /**
  * Send without blocking the response (Better Auth advises not awaiting sends, to avoid timing attacks).
  * `after` keeps serverless functions alive until the send finishes; outside a request we just fire it.
  */
-export function sendEmail(email: Email) {
-  const task = () => deliver(email).catch((e) => console.error("[email] send failed", e));
+export function sendEmail(email: Email, userId: string) {
+  const task = () => deliver(email, userId);
   try {
     after(task);
   } catch {
@@ -48,6 +59,7 @@ function layout(heading: string, body: string, cta: { label: string; url: string
 
 export function verificationEmail(to: string, url: string): Email {
   return {
+    about: "the email to confirm their account",
     to,
     subject: `Verify your email · ${brand}`,
     html: layout("Confirm your email", "Tap the button below to verify your email and finish creating your account. The link expires in 1 hour.", { label: "Verify email", url }),
@@ -57,6 +69,7 @@ export function verificationEmail(to: string, url: string): Email {
 
 export function resetPasswordEmail(to: string, url: string): Email {
   return {
+    about: "the email to choose a new password",
     to,
     subject: `Reset your password · ${brand}`,
     html: layout("Reset your password", "We received a request to reset your password. If it wasn't you, you can ignore this email. The link expires in 1 hour.", { label: "Choose a new password", url }),
@@ -68,6 +81,7 @@ export function resetPasswordEmail(to: string, url: string): Email {
 
 export function paymentFailedEmail(to: string, planName: string, billingUrl: string): Email {
   return {
+    about: "the email about their failed renewal",
     to,
     subject: `Your payment didn't go through · ${brand}`,
     html: layout(
@@ -81,6 +95,7 @@ export function paymentFailedEmail(to: string, planName: string, billingUrl: str
 
 export function accessPausedEmail(to: string, planName: string, billingUrl: string): Email {
   return {
+    about: "the email that their plan has stopped",
     to,
     subject: `Your plan is paused · ${brand}`,
     html: layout(
@@ -93,11 +108,12 @@ export function accessPausedEmail(to: string, planName: string, billingUrl: stri
 }
 
 export function cancellationEmail(to: string, planName: string, endDate: string | null, billingUrl: string): Email {
-  const until = endDate ? `You keep full access until ${endDate}, and you won't be charged again.` : "You won't be charged again.";
+  const until = endDate ? `You can watch your modules until ${endDate}, and you won't be charged again. The time you've already paid for isn't refunded.` : "You won't be charged again.";
   return {
+    about: "the email about their cancelled plan",
     to,
     subject: `Your plan is cancelled · ${brand}`,
-    html: layout("Your plan is cancelled", `Your ${planName} plan has been cancelled. ${until} You can re-subscribe any time.`, { label: "Open billing", url: billingUrl }),
+    html: layout("Your plan is cancelled", `Your ${planName} plan has been cancelled. ${until} You can buy a plan again ${endDate ? "after that" : "any time"}, and your progress stays saved.`, { label: "Open billing", url: billingUrl }),
     text: `Your ${planName} plan has been cancelled. ${until}\nBilling: ${billingUrl}`,
   };
 }

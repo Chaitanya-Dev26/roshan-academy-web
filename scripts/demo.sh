@@ -19,8 +19,11 @@ case "${1:-dev}" in
   dev)
     npx next dev
     ;;
+  problems)
+    npx tsx --conditions=react-server --env-file=.env.local scripts/test-problems.ts "${2:-}"
+    ;;
   *)
-    echo "Usage: $0 setup|dev" >&2
+    echo "Usage: $0 setup|dev|problems" >&2
     exit 1
     ;;
 esac

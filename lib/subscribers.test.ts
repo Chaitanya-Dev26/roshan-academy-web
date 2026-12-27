@@ -40,6 +40,8 @@ test("subscription state in the admin's words", () => {
   assert.equal(subState(sub({ status: "pending" }), now), "problem");
   assert.equal(subState(sub({ status: "halted", currentEnd: days(-9) }), now), "problem");
   assert.equal(subState(sub({ status: "created", currentEnd: null }), now), "unpaid");
+  assert.equal(subState(sub({ status: "cancelled", currentEnd: null }), now), "unpaid"); // a checkout that was closed
+  assert.equal(subState(sub({ status: "expired", currentEnd: null }), now), "unpaid");
 });
 
 test("yearly plans count as a twelfth per month", () => {

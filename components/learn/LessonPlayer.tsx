@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { playerBus } from "@/lib/player-bus";
+import { report } from "@/lib/report";
 
 /**
  * Bunny Stream player in an iframe, controlled through Bunny's player.js
@@ -27,6 +28,8 @@ declare global {
 const PLAYERJS_SRC = "https://assets.mediadelivery.net/playerjs/playerjs-latest.min.js";
 const SAVE_EVERY_SEC = 15;
 const COMPLETE_AT = 0.9;
+/** A player that isn't there after this long probably won't come */
+const GIVE_UP_SEC = 25;
 
 let playerJsLoading: Promise<void> | null = null;
 function loadPlayerJs() {
@@ -91,6 +94,14 @@ export function LessonPlayer({
     let seen: number | null = null;
     let unregister = () => {};
 
+    // Only seconds in which the page is in front count: browsers hold back hidden ones
+    let waited = 0;
+    const waiting = setInterval(() => {
+      if (document.visibilityState !== "visible" || !navigator.onLine || ++waited < GIVE_UP_SEC) return;
+      clearInterval(waiting);
+      report({ what: "video", lessonId });
+    }, 1000);
+
     const flush = () => {
       if (current > 0 && Math.abs(current - lastSaved) >= 1) {
         lastSaved = current;
@@ -109,6 +120,7 @@ export function LessonPlayer({
         if (cancelled || !window.playerjs) return;
         player = new window.playerjs.Player(iframe);
         player.on("ready", () => {
+          clearInterval(waiting);
           // Let notes read the time and jump the video
           unregister = playerBus.register({
             time: () => current,
@@ -140,6 +152,7 @@ export function LessonPlayer({
     window.addEventListener("pagehide", onHide);
     return () => {
       cancelled = true;
+      clearInterval(waiting);
       unregister();
       window.removeEventListener("pagehide", onHide);
       flush();

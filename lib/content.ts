@@ -257,7 +257,7 @@ export const faq = {
     },
     {
       q: "Can I cancel anytime?",
-      a: "Yes. Cancel from your account in one click and keep access until the end of your billing period.",
+      a: "Yes. Cancel from your account in one click and keep watching until the end of the month or year you've paid for. Payments you've already made aren't refunded.",
     },
     {
       q: "Do I need paid software?",
@@ -326,5 +326,5 @@ export const business = {
   address: "Address line, City, State, PIN, India",
   hours: "Monday to Friday, 10:00–18:00 IST",
   jurisdiction: "courts of [City], India",
-  lastUpdated: "16 December 2026",
+  lastUpdated: "27 December 2026",
 };

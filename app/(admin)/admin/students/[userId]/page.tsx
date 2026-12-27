@@ -7,13 +7,14 @@ import { db } from "@/db";
 import { plan, subscription, user } from "@/db/schema";
 import { requireAdmin } from "@/lib/session";
 import { isLive, resolveAccess } from "@/lib/access-rules";
-import { paymentList, studentProgress } from "@/lib/admin";
+import { paymentList, problemsPage, studentProgress } from "@/lib/admin";
 import { subState, type SubState } from "@/lib/subscribers";
 import { dateFmt, tierLabels } from "@/lib/course-meta";
 import { planSummary } from "@/lib/plan-summary";
 import { timeAgo } from "@/lib/weeks";
 import { GrantForm } from "@/components/admin/GrantForm";
 import { PaymentRow } from "@/components/admin/PaymentRow";
+import { ProblemList } from "@/components/admin/ProblemList";
 import { ActionButton } from "@/components/kit/Modal";
 import { Card, Empty, Meter, Page, PageSkeleton, Person, Status, StatusMark, Tag, type StatusState } from "@/components/kit/ui";
 import { grantAccess, revokeGrant } from "../actions";
@@ -41,11 +42,13 @@ async function Student({ params }: { params: Promise<{ userId: string }> }) {
   const { userId } = await params;
   if (userId.length > 100) notFound();
 
-  const [[u], subs, progress, payments] = await Promise.all([
+  const [[u], subs, progress, payments, open, info] = await Promise.all([
     db.select().from(user).where(eq(user.id, userId)).limit(1),
     db.select({ s: subscription, planName: plan.name }).from(subscription).leftJoin(plan, eq(plan.id, subscription.planId)).where(eq(subscription.userId, userId)).orderBy(desc(subscription.createdAt)),
     studentProgress(userId),
     paymentList({ page: 1, userId, perPage: 12 }),
+    problemsPage({ show: "open", page: 1, userId }),
+    problemsPage({ show: "info", page: 1, userId }),
   ]);
   if (!u) notFound();
   const now = new Date();
@@ -63,6 +66,11 @@ async function Student({ params }: { params: Promise<{ userId: string }> }) {
     <Page title={u.name} back={{ href: "/admin/students", label: "Students" }} subtitle={u.email} status={isAdmin && <Tag>Admin</Tag>}>
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
+          {open.list.length + info.list.length > 0 && (
+            <Card id="problems-h" title="Problems" flush>
+              <ProblemList list={[...open.list, ...info.list]} now={now} />
+            </Card>
+          )}
           <Card>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
               <Person name={u.name} image={u.image} className="size-14 text-[17px]" />
@@ -142,13 +150,14 @@ async function Student({ params }: { params: Promise<{ userId: string }> }) {
             ) : (
               <ul className="divide-y divide-line">
                 {subs.map(({ s, planName }) => {
-                  const st = states[subState(s, now)];
+                  const state = subState(s, now);
+                  const st = states[state];
                   return (
                     <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[14px]">
                       <span className="min-w-0 flex-1 basis-60">
                         <span className="block font-medium">{s.provider === "manual" ? `${tierLabels[s.tier]}, given by you` : (planName ?? tierLabels[s.tier])}</span>
                         <span className="mt-0.5 block text-[13px] text-muted">
-                          {dateFmt.format(s.currentStart ?? s.createdAt)} to {s.currentEnd ? dateFmt.format(s.currentEnd) : "no end date"}
+                          {state === "unpaid" ? `Opened the payment page on ${dateFmt.format(s.createdAt)}` : `${dateFmt.format(s.currentStart ?? s.createdAt)} to ${s.currentEnd ? dateFmt.format(s.currentEnd) : "no end date"}`}
                           {s.note ? ` · ${s.note}` : ""}
                         </span>
                       </span>
@@ -173,7 +182,7 @@ async function Student({ params }: { params: Promise<{ userId: string }> }) {
 
         <div className="space-y-6">
           {!isAdmin && (
-            <Card id="give-h" title="Give access" description="Let them watch without paying, for example a friend, a scholarship or a refund.">
+            <Card id="give-h" title="Give access" description="Let them watch without paying, for example a friend or a scholarship.">
               <GrantForm action={grantAccess.bind(null, u.id)} hasGrant={Boolean(grant)} />
             </Card>
           )}

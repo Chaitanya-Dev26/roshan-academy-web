@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { env } from "@/lib/env";
 import { verifyWebhookSignature } from "@/lib/bunny";
+import { bunnyWorks, tellBunny } from "@/lib/problems";
 import { syncFromBunny } from "@/lib/videos";
 
 /**
@@ -44,10 +45,11 @@ export async function POST(request: Request) {
 
   try {
     const status = await syncFromBunny(body.VideoGuid);
+    if (status) bunnyWorks();
     return Response.json({ ok: true, status });
   } catch (e) {
     // 5xx makes Bunny retry later (30s, 2m, 10m…)
-    console.error("[bunny webhook] sync failed", e);
+    tellBunny(e, "POST /api/webhooks/bunny");
     return new Response("Sync failed", { status: 503 });
   }
 }

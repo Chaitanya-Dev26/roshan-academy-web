@@ -4,7 +4,13 @@ import { db } from "@/db";
 import { lesson, lessonCover, type VideoStatus } from "@/db/schema";
 import { bunnyEnabled } from "@/lib/env";
 import { deleteVideo, getVideo, setVideoPicture, thumbnailUrl, type BunnyVideo } from "@/lib/bunny";
+import { note } from "@/lib/problem-mail";
+import { solved, tell } from "@/lib/problems";
+import type { ProblemKind } from "@/lib/problem-texts";
 import { canMove, fromBunnyStatus } from "@/lib/video-status";
+
+/** Over as soon as the lesson has another video, or none. Their subject is the lesson. */
+export const VIDEO_PROBLEMS: ProblemKind[] = ["video-failed", "video-missing", "upload-stopped"];
 
 /** The lesson has no new video on its way */
 export const noNextVideo = { nextVideoId: null, nextVideoStatus: "none", nextEncodeProgress: 0 } as const;
@@ -17,7 +23,7 @@ export const noNextVideo = { nextVideoId: null, nextVideoStatus: "none", nextEnc
  */
 export async function syncFromBunny(videoId: string, known?: BunnyVideo): Promise<VideoStatus | null> {
   const [row] = await db
-    .select({ id: lesson.id, currentId: lesson.bunnyVideoId, status: lesson.videoStatus, nextId: lesson.nextVideoId, nextStatus: lesson.nextVideoStatus })
+    .select({ id: lesson.id, title: lesson.title, currentId: lesson.bunnyVideoId, status: lesson.videoStatus, nextId: lesson.nextVideoId, nextStatus: lesson.nextVideoStatus })
     .from(lesson)
     .where(or(eq(lesson.bunnyVideoId, videoId), eq(lesson.nextVideoId, videoId)))
     .limit(1);
@@ -44,20 +50,24 @@ export async function syncFromBunny(videoId: string, known?: BunnyVideo): Promis
       .returning({ id: lesson.id });
     if (swapped.length > 0 && row.currentId) await deleteVideos([row.currentId]);
   }
-  if (status === "ready" && now !== "ready") await showPicture(row.id);
+  if (status === "failed" && now !== "failed") tell("video-failed", { subject: row.id, ref: videoId, details: { what: row.title }, technical: `Bunny says status ${video.status} for video ${videoId}` });
+  if (status === "ready" && now !== "ready") {
+    solved({ kinds: VIDEO_PROBLEMS, subject: row.id });
+    await showPicture(row.id);
+  }
   return status;
 }
 
-/** Remove videos from Bunny. A problem is only logged: nobody can see them any more. */
+/** Remove videos from Bunny. A problem is only noted for the developer: nobody can see them any more. */
 export async function deleteVideos(videoIds: (string | null)[]) {
   // The demo database (scripts/demo.sh) shares one real video between all its lessons: never delete it
   if (!bunnyEnabled || process.env.DEMO_DB === "1") return;
-  for (const v of videoIds) if (v) await deleteVideo(v).catch((e) => console.error(`[bunny] delete ${v} failed`, e));
+  for (const v of videoIds) if (v) await deleteVideo(v).catch((e) => note(e, "bunny delete"));
 }
 
 /**
  * Show the lesson's own picture in the player before the video starts. With `reset`, for a picture that was just
- * removed, the player goes back to a frame from the video. A problem here is only logged: the video itself is fine.
+ * removed, the player goes back to a frame from the video. A problem here is only noted: the video itself is fine.
  */
 export async function showPicture(lessonId: string, reset = false) {
   // The demo database (scripts/demo.sh) shares one real video between all its lessons: leave that one alone
@@ -75,7 +85,7 @@ export async function showPicture(lessonId: string, reset = false) {
   if (!row?.picture && !reset) return;
   // Sending takes a second. If the picture was changed or removed meanwhile, send again, so the newest one stays.
   for (let turn = 0; turn < 4 && row?.videoId && row.status === "ready"; turn++) {
-    await setVideoPicture(row.videoId, row.picture).catch((e) => console.error("[bunny] setting the picture failed", e));
+    await setVideoPicture(row.videoId, row.picture).catch((e) => note(e, "bunny picture"));
     const now = await read();
     if (now?.videoId === row.videoId && now?.savedAt?.getTime() === row.savedAt?.getTime()) return;
     row = now;

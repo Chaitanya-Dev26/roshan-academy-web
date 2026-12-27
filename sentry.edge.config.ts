@@ -1,5 +1,6 @@
 // Edge runtime error monitoring. Loaded by instrumentation.ts. Off until NEXT_PUBLIC_SENTRY_DSN is set.
 import * as Sentry from "@sentry/nextjs";
+import { hideQueryValues, hideSpanValues, withoutLogLines } from "./lib/error-privacy";
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
@@ -19,5 +20,8 @@ if (dsn) {
       databaseQueryData: false,
       stackFrameVariables: false,
     },
+    beforeSend: hideQueryValues,
+    beforeSendSpan: hideSpanValues,
+    beforeBreadcrumb: withoutLogLines,
   });
 }

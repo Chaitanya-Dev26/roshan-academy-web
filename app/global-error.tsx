@@ -3,10 +3,13 @@
 import "./globals.css";
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
+import { messageOf, report } from "@/lib/report";
 
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
-    Sentry.captureException(error); // a no-op until NEXT_PUBLIC_SENTRY_DSN is set
+    if (error instanceof Error && "digest" in error) return; // the server has reported it
+    Sentry.captureException(error);
+    report({ what: "page", path: location.pathname, message: messageOf(error) });
   }, [error]);
 
   return (

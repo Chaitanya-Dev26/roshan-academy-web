@@ -1,156 +1,104 @@
-# Razorpay integration: finish later
+# Payments with Razorpay
 
-**Status (27 Dec 2026):** in the backlog. The code is built and test keys are in `.env.local`, but Razorpay refuses Plans and Subscriptions on this account, so nothing could be created or paid yet. Access can still be given by hand from **Admin → Students**.
+**Status (27 Dec 2026):** works in Test Mode, tested on the user's Mac with real test payments. The live site has no Razorpay keys, so nobody can buy there yet. Open: the test keys and the webhook on the live site, KYC, live keys.
 
-### Where it stopped
+## 1. The rules (the user's decision, 27 Dec 2026; Roshan still has to confirm them)
 
-| Tried with the test keys | Result |
-|---|---|
-| Payments, orders, customers, invoices, refunds (reading) | Works |
-| `/v1/plans` and `/v1/subscriptions` | `401 {"error":"Unauthorized"}` |
-| The same with Razorpay's own CLI (1.0.9) | Same error |
-| New key secret, adding this Mac's IP address to the key | No change |
-| Creating a plan by hand in the dashboard | Doesn't save (reported by the user) |
+- Plans renew until the student cancels. Payments aren't refunded, except double or wrong charges.
+- Cancelling stops the renewal at once. The student keeps watching until the end of the last paid day, and can buy again after that.
+- If money goes back (a refund in Razorpay's dashboard, or a dispute lost at the bank), the access it paid for ends and the plan stops.
+- A failed renewal: Razorpay tries again for a few days. The student keeps access for 3 days after the paid time, then it locks until the payment works.
 
-The cause isn't known. Razorpay's chatbot said their support has to enable the API. KYC isn't finished, which may be the reason. The user was filling in a support ticket on 27 Dec.
+The same rules are written on checkout, Billing, `/refunds`, `/terms`, in the questions on the landing page and in the cancellation email. Change them together.
 
-**When support has answered**
-1. Test again: `razorpay subscriptions plans list` with the test keys must not return 401.
-2. Create the six plans: `npm run billing:plans` (database `roshan`). For the demo, put `DATABASE_URL=postgres://postgres@localhost:5433/roshan_demo` in front.
-3. Continue with step 4 in section 3 below.
-4. Make a new key secret. The current ones were pasted into a chat. If an IP address is set on the key, remove it, because the Mac's address changes.
-
-**Before KYC is submitted**
-- Business type: Sole Proprietorship needs two business proofs (for example a Udyam certificate and a postpaid mobile bill). Individual needs none, but whether it may use Subscriptions was not confirmed. Razorpay's pages disagree on whether the type can be changed later.
-- Category: Education, e-learning or coaching.
-- The live site must show prices, legal pages and real contact details.
-
-**If Razorpay says no:** plan B is a one-time payment per month or year, without automatic renewal. Not built, the user hasn't decided.
-
----
-
-## 1. What's already built
+## 2. How it works
 
 | Part | Where |
 |---|---|
-| Razorpay API client (plans, subscriptions, cancel, payments, signature checks) | `lib/razorpay.ts` |
-| Sync with Razorpay, payments, plan list | `lib/billing.ts` |
-| Tables `plan`, `subscription` (+ `plan_id`), `payment`, `webhook_event` | `db/schema/billing.ts`, migration `db/migrations/0003_billing.sql` |
-| Script that creates the 6 plans (Starter / Pro / Mentorship × monthly / yearly) from the landing-page prices | `scripts/seed-plans.ts` → `npm run billing:plans` |
-| Checkout page + Razorpay Checkout popup | `app/(app)/checkout/[plan]/page.tsx`, `app/(app)/checkout/actions.ts`, `components/billing/CheckoutButton.tsx` |
-| Billing page (plan, renewal date, cancel, plan picker, payment history) | `app/(app)/billing/page.tsx`, `app/(app)/billing/actions.ts` |
-| Webhook endpoint | `app/api/webhooks/razorpay/route.ts` |
-| Emails: payment failed, access paused, plan cancelled | `lib/email.ts` |
-| Unit tests for the signature checks | `lib/razorpay.test.ts` (`npm test`) |
+| Buying and cancelling | `lib/checkout.ts`; the actions next to the pages only check who's logged in |
+| Keeping our tables in step with Razorpay | `lib/billing.ts`, mainly `syncById()` |
+| The rules: how long a student can watch, who can pay | `lib/billing-rules.ts` (no database, unit-tested) |
+| Razorpay's API and signatures | `lib/razorpay.ts` |
+| Webhook | `app/api/webhooks/razorpay/route.ts` |
+| Pages | `app/(app)/checkout/[plan]`, `app/(app)/billing`, `components/billing/` |
+| Problems in plain English, for the admin and for Sentry (see `problems.md`) | `lib/problems.ts`, `lib/problem-texts.ts`, `lib/problem-mail.ts` |
+| Creating the six plans | `scripts/seed-plans.ts` → `npm run billing:plans` |
 
-How it works:
-1. **Checkout.** Our server creates the subscription with the secret key. The browser only gets the subscription id and the public key id.
-2. **Verification.** After payment, the server checks Razorpay's signature, `HMAC-SHA256(payment_id + "|" + subscription_id, key_secret)`, before unlocking anything.
-3. **Webhooks.** Each one is signature-checked, de-duplicated by `x-razorpay-event-id`, and then the subscription is re-fetched from Razorpay and saved. Duplicates and out-of-order events are harmless.
-4. **Access.** The same rules as manual grants apply (`lib/access-rules.ts`):
-   - `active` and `pending` (Razorpay retrying a payment) give access, plus a 3-day grace period after the paid period ends.
-   - `cancelled` keeps access until the period ends.
-   - `halted` or `expired` means no access.
-5. **Cancelling.** The student cancels from Billing, and Razorpay cancels at the end of the billing cycle.
-6. **Already-running billing.** The Billing page re-checks Razorpay for any subscription that's still being set up or is retrying, so it's right even when a webhook is late or can't arrive (for example on localhost).
+1. **Razorpay is the source of truth.** Every webhook, checkout, cancellation and visit to Billing asks Razorpay for the subscription and its paid bills, and saves that. So late, doubled or missing webhooks do no harm, and neither does a browser that closes right after paying.
+2. **Nothing the browser says unlocks anything.** The signature from the payment window is only a hint. If it doesn't match although Razorpay says "paid", the student gets access and Sentry gets a report.
+3. **One checkout at a time per student.** A database lock makes a second click or tab wait. The same plan continues the same checkout, another plan closes the old one, and an unpaid checkout runs out after 24 hours.
+4. **Cancelling is immediate at Razorpay.** Our side remembers the paid date. (Cancelling "at the end of the cycle" can't be seen in Razorpay's API, so it couldn't be checked.)
+5. **All three settings are needed** (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`), otherwise nobody can pay.
+6. **Test keys on the live site** only work for admins and the emails in `RAZORPAY_TEST_EMAILS` (separated by commas), because Razorpay's test cards are public. On your own computer they work for everyone.
+7. The webhook answers 500 when something couldn't be read. Razorpay then sends it again for 24 hours, and it shows up in Admin → Problems.
 
----
+Not covered: money refunded only in part stays in the income numbers as it was.
 
-## 2. Roshan's Razorpay account
+## 3. When something fails
 
-1. Roshan signs up at **https://dashboard.razorpay.com** with his business email.
-2. **Test Mode** (toggle at the top) is usable while the KYC is pending. Use it for all testing.
-3. KYC for **live** payments needs his:
-   - PAN (personal or business)
-   - bank account for payouts
-   - business type, name and address
-   - GST number, if registered
-   - website URL
-4. **Enable Subscriptions.** Look under *Payment Products*, or ask Razorpay support if it's not visible.
-5. **Website check.** Razorpay reviews the website before going live. It must show:
-   - prices
-   - Terms & Conditions
-   - Privacy Policy
-   - Refund / Cancellation Policy
-   - Contact details
+| What happens | What the student sees |
+|---|---|
+| No internet, or Razorpay's window is blocked, when pressing Pay | "Couldn't open the payment window. Check your connection and try again." |
+| Razorpay is down, too busy, or doesn't answer (we wait 10 seconds) | "Razorpay isn't answering right now. Nothing was charged. Please try again in a minute." |
+| Our own answer doesn't arrive within 30 seconds | "This is taking too long, and nothing was charged…" |
+| Logged out in the meantime | The login page, and after it the page they were on |
+| Card refused or wrong bank code | Razorpay's reason, and they can try again |
+| Window closed without paying | Nothing changes. The same checkout goes on next time |
+| No internet right after paying | "You're offline, but your payment isn't lost…". Billing opens by itself afterwards |
+| Browser closed right after paying | The plan is there when they come back |
+| Razorpay hasn't confirmed yet (UPI), or is down right after paying | "We're checking your payment with Razorpay… Please don't pay again." Billing looks again every 4 seconds for a minute |
+| Our database is down | An error page: "If you've just paid, your payment isn't lost. Please try again." It works again within a second after the database is back (`backoff` in `db/index.ts`; the library's default is up to 20 seconds) |
+| Cancelling fails (no internet, Razorpay or database down) | A message in the window. The plan stays as it was |
+| A webhook can't be handled | Nothing. Razorpay sends it again |
 
-   These pages are planned for Phase 5.
+Sentry hears about it when Razorpay or our database didn't answer. The values in a failed database query (emails, login tokens) are taken out first (`lib/error-privacy.ts`).
 
----
+## 4. Testing
 
-## 3. Connect test mode (about 10 minutes)
+```bash
+npm test                 # rules, without a database
+npm run test:payments    # 50 cases with a pretend Razorpay; makes and removes its own database
+npm run dev:demo         # real payments in Razorpay's Test Mode, http://localhost:3000
+```
 
-1. In the Razorpay dashboard (Test Mode), open **Account & Settings → API Keys → Generate Test Key**.
-2. Put the keys in `web/.env.local`. Never commit them or paste them in chat.
-   ```
-   RAZORPAY_KEY_ID=rzp_test_...
-   RAZORPAY_KEY_SECRET=...
-   ```
-   `RAZORPAY_WEBHOOK_SECRET` is already in `.env.local`. It was generated on 16 Dec 2026, and you'll paste the same value into Razorpay in step 5.
-3. Create the plans in Razorpay:
-   ```
-   npm run billing:plans
-   ```
-   Each of the 6 plans should print with a `plan_...` id.
-4. Restart the dev server (`npm run dev`).
-5. **Webhooks.** Razorpay can't call `localhost`, so the URL has to be public.
-   - Option A, deployed: use the Vercel preview or production URL.
-   - Option B, laptop: run a tunnel, e.g. `brew install cloudflared`, then `cloudflared tunnel --url http://localhost:3000`, and use the printed `https://...trycloudflare.com` URL.
+- **Card:** `4718 6091 0820 4366`, any future date, any CVV. Tick "Save this card", then "Skip OTP". The bank's code: any 6 digits. A 3-digit code fails, which is good for testing that.
+- **UPI:** choose UPI → Show QR. In Test Mode it's paid by itself after about 20 seconds, without scanning.
 
-   Then in the dashboard, go to **Account & Settings → Webhooks → Add new webhook**:
-   - URL: `https://<public-url>/api/webhooks/razorpay`
-   - Secret: the `RAZORPAY_WEBHOOK_SECRET` value from `.env.local`
-   - Events:
-     - `subscription.authenticated`, `subscription.activated`, `subscription.charged`
-     - `subscription.pending`, `subscription.halted`
-     - `subscription.cancelled`, `subscription.completed`
-     - `subscription.paused`, `subscription.resumed`, `subscription.updated`
-   - In test mode, Razorpay may ask for an OTP when saving. The default test OTP is `754081`.
+**On a computer, webhooks can't arrive.** Payments and cancellations show up at once, because our server asks Razorpay itself. A refund made in the dashboard shows up when that student opens Billing.
 
----
+**Tried for real in Test Mode on 27 Dec 2026:** card and UPI, a wrong code and then the right one, no internet in the middle of paying, the page closed after scanning, switching plans, cancelling, refunds with and without a webhook, being logged out while paying, a lost confirmation. All in a production build too. The table above was also gone through in a browser with a pretend Razorpay, 31 situations.
 
-## 4. Test checklist (test mode)
+**Not tried for real:** a renewal, a failed renewal, a dispute, webhooks sent by Razorpay itself, a real phone with a UPI app.
 
-Log in as a student (e.g. `student-test@example.test` / `testpass123` on the local database).
+## 5. Things to know about Razorpay
 
-**Test payment details:**
-- Card: `4718 6091 0820 4366`, any future expiry, any CVV
-- Bank OTP: 4 to 10 digits for success, under 4 digits for failure
-- UPI: `success@razorpay` or `failure@razorpay`
+- **Signatures after changing the key secret:** the old secret can stay valid for 24 hours, and payments were signed with a secret other than ours that day. If the report still comes later, look in the dashboard which secrets are active.
+- **IP address on the key:** `/payments` and `/orders` answer "Access Denied" from any other address. The live site has changing addresses, so there must be none.
+- Plans can't be edited or deleted. A price change makes a new plan, and existing subscribers keep the old price. Run `billing:plans` for one database only and copy the ids to others, or there will be twelve.
+- Test and live plans are separate. With live keys, `billing:plans` notices that Razorpay doesn't know the saved test plans and makes new ones.
+- Payments older than 180 days can't be looked up. Then the bill is used.
+- Renewals over ₹15,000 (yearly Pro and Mentorship) need the student's approval each time.
 
-1. **Plan picker:** open http://localhost:3000/billing. It should show 3 plans with monthly and yearly prices.
-2. **Pay:** open http://localhost:3000/checkout/pro-monthly → **Pay ₹2,499 with Razorpay** → pay with the test card. You should land on Billing with "Payment successful", Pro **Active** and a renewal date.
-3. **Payment history:** it shows ₹2,499 · Paid.
-4. **Access:** http://localhost:3000/learn shows the Pro modules unlocked, and the dashboard says "Pro plan".
-5. **No second purchase:** opening any checkout page again says "You already have a plan".
-6. **Closing the window:** start a checkout and close the Razorpay window without paying. Nothing changes, and trying again reuses the same checkout.
-7. **Failed renewal (needs webhooks):**
-   - Razorpay dashboard → Subscriptions → this subscription → **Charge this now → Charge as Failure**. The status becomes **Payment retrying** (`pending`), access stays, and the "payment didn't go through" email arrives.
-   - Fail it 4 times. The status becomes `halted`: lessons lock and the "plan is paused" email arrives.
-8. **Successful renewal (needs webhooks):** **Charge this now → success**. A new payment appears in history and the renewal date moves forward.
-9. **Cancel:** on Billing, click **Cancel plan** and confirm. It should say "Cancelled. You keep access until …". The cancellation email arrives, and lessons stay unlocked until that date.
-10. **Webhook security:** a POST to `/api/webhooks/razorpay` without a valid signature returns 401. Already tested locally.
-11. **Admin:** Admin → Students → this student shows the Razorpay subscription in the history.
+## 6. Show it on the live site with test keys
 
----
+1. Vercel, Production: the three `RAZORPAY_*` settings, and `RAZORPAY_TEST_EMAILS` with the accounts that may try it.
+2. Copy the six plan ids from `roshan_demo` into the live database.
+3. Razorpay (Test Mode) → Account & Settings → Webhooks: `https://<site>/api/webhooks/razorpay`, the secret from `RAZORPAY_WEBHOOK_SECRET`, and the events `subscription.authenticated`, `.activated`, `.charged`, `.pending`, `.halted`, `.cancelled`, `.completed`, `.paused`, `.resumed`, `.updated`, plus `refund.processed` and `payment.dispute.lost`.
+4. Deploy, pay with the test card, cancel, refund, and look at Razorpay's list of sent webhooks.
 
-## 5. Going live (Phase 6)
+## 7. Going live
 
-1. Roshan's KYC is approved and Subscriptions is enabled on the live account.
-2. Generate **Live** API keys and put them in Vercel's environment variables, not `.env.local`:
-   - `RAZORPAY_KEY_ID`
-   - `RAZORPAY_KEY_SECRET`
-   - `RAZORPAY_WEBHOOK_SECRET`. Generate a new one with `openssl rand -base64 32`.
-3. Run `npm run billing:plans` against the **production** database, with live keys. This creates live plans; test and live plans are separate.
-4. Add the live webhook: `https://<real-domain>/api/webhooks/razorpay`, with the same events as above.
-5. Do one real ₹ payment with a real card or UPI, then cancel it (and refund it in the dashboard if needed).
+1. Roshan's KYC: PAN, bank account, business type, address, website with prices, legal pages and real contact details. Sole Proprietorship needs two business proofs. Category: Education, e-learning.
+2. Delete the test payments and test plans from the live database.
+3. Live keys and a **new** webhook secret in Vercel (the test ones were pasted into a chat), then `npm run billing:plans` for the live database, then the live webhook with the events above.
+4. One real payment of the cheapest plan, cancel it, refund it.
 
----
+## 8. Later
 
-## 6. Decisions for Roshan and his accountant
+- A daily comparison with Razorpay, for changes nobody told us about.
+- Keep the price each student signed up for. After a price change, Billing shows the new price for old subscribers.
+- Before a "delete student" function exists: stop the plan at Razorpay and keep the payment records.
+- A limit on how many checkouts one account can open per day.
+- Emails that can't be sent are in Admin → Problems (see `problems.md`).
 
-- **GST:** online courses are usually 18%. Decide whether the listed prices include GST. If they don't, the plan amounts in `lib/content.ts` change, and you rerun `npm run billing:plans`.
-- **Refund policy:** none, pro-rata, or within X days? Refunds are done by hand in the Razorpay dashboard. The site doesn't issue refunds by itself.
-- **Renewals over ₹15,000:** under RBI rules, Pro yearly (₹24,990) and Mentorship yearly (₹79,990) need the student to approve every renewal with an OTP or UPI PIN. Razorpay sends that request automatically. The checkout page already tells students. UPI Autopay is limited to ₹15,000 per charge, so those yearly plans renew by card or netbanking mandate.
-- **Changing plans:** students can't have two paid plans at once. To change plan, they cancel, and once the current period ends they buy the new one. Upgrading in place can come later.
-- **Prices:** the current prices (₹999 / ₹2,499 / ₹7,999 a month, ₹9,990 / ₹24,990 / ₹79,990 a year) are placeholders from the landing page. To change them, edit `pricing` in `lib/content.ts` and rerun `npm run billing:plans`. Existing subscribers keep their old price.
+**For Roshan and his accountant:** are the prices with GST (usually 18%)? Real prices? A few days to change their mind on yearly plans? Students who want another plan have to cancel and wait until the paid time is over.

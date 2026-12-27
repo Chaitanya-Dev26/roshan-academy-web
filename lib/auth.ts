@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import { isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
 import { and, eq, inArray } from "drizzle-orm";
@@ -7,6 +8,7 @@ import { db } from "@/db";
 import { sessionsOverLimit } from "@/lib/device-limit";
 import * as schema from "@/db/schema";
 import { env, googleEnabled } from "@/lib/env";
+import { tellError } from "@/lib/problems";
 import { resetPasswordEmail, sendEmail, verificationEmail } from "@/lib/email";
 
 export const auth = betterAuth({
@@ -23,7 +25,7 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     // Not awaited on purpose (timing attacks); sendEmail finishes in the background
     sendResetPassword: async ({ user, url }) => {
-      sendEmail(resetPasswordEmail(user.email, url));
+      sendEmail(resetPasswordEmail(user.email, url), user.id);
     },
   },
 
@@ -33,7 +35,7 @@ export const auth = betterAuth({
     sendOnSignIn: false,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      sendEmail(verificationEmail(user.email, url));
+      sendEmail(verificationEmail(user.email, url), user.id);
     },
   },
 
@@ -66,6 +68,14 @@ export const auth = betterAuth({
       "/request-password-reset": { window: 60, max: 3 },
       "/send-verification-email": { window: 60, max: 3 },
       "/change-password": { window: 15 * 60, max: 5 },
+    },
+  },
+
+  // A wrong password isn't an error of ours. Everything else here is.
+  onAPIError: {
+    onError: (e) => {
+      if (isAPIError(e) && e.statusCode < 500) return;
+      tellError(e, "/api/auth", { kind: "login-down", subject: "" });
     },
   },
 

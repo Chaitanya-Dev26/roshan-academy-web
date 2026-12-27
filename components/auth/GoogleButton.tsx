@@ -9,11 +9,14 @@ export default function GoogleButton({
   next,
   className,
   onUnavailable,
+  onProblem,
 }: {
   next: string;
   className?: string;
   /** Google sign-in isn't configured yet: show the button, but call this instead of redirecting */
   onUnavailable?: () => void;
+  /** It didn't get as far as Google. With the sentence to show. */
+  onProblem: (text: string) => void;
 }) {
   const [pending, setPending] = useState(false);
   return (
@@ -28,7 +31,15 @@ export default function GoogleButton({
           callbackURL: next,
           errorCallbackURL: "/login?error=google",
         });
-        if (error) setPending(false);
+        if (!error) return;
+        setPending(false);
+        onProblem(
+          error.status === 429
+            ? "Too many attempts. Please wait a minute and try again."
+            : error.status === 503 && error.message
+              ? error.message
+              : "Google sign-in isn't working right now. Please use your email for now.",
+        );
       }}
       className={className ?? `${buttonClass("ghost", "lg")} w-full gap-3`}
     >

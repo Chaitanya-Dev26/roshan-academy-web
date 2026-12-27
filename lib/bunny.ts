@@ -18,18 +18,38 @@ function config() {
   return { libraryId, apiKey };
 }
 
+/** A request to Bunny that didn't work. Status 0: no answer at all. */
+export class BunnyError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly description?: string,
+  ) {
+    super(message);
+    this.name = "BunnyError";
+  }
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const { apiKey } = config();
+  // The number of our library says nothing to anyone else
+  const what = `Bunny ${init.method ?? "GET"} ${path.replace(/^\/library\/\d+/, "")}`;
   const res = await fetch(`${API}${path}`, {
+    signal: AbortSignal.timeout(20_000),
     ...init,
     headers: { AccessKey: apiKey, Accept: "application/json", "Content-Type": "application/json", ...init.headers },
     cache: "no-store",
+  }).catch((e: unknown) => {
+    throw new BunnyError(`${what} got no answer: ${e instanceof Error ? e.message : e}`, 0);
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`Bunny ${init.method ?? "GET"} ${path} failed: ${res.status} ${body.slice(0, 200)}`);
+    throw new BunnyError(`${what} failed: ${res.status} ${body.slice(0, 200)}`, res.status);
   }
-  return (res.status === 204 ? undefined : await res.json()) as T;
+  if (res.status === 204) return undefined as T;
+  return (await res.json().catch(() => {
+    throw new BunnyError(`${what} sent an answer that can't be read`, res.status);
+  })) as T;
 }
 
 /** Subset of Bunny's VideoModel that we use */
@@ -61,7 +81,7 @@ export async function deleteVideo(videoId: string) {
     await request(`/library/${libraryId}/videos/${encodeURIComponent(videoId)}`, { method: "DELETE" });
   } catch (e) {
     // Already gone is fine
-    if (!(e instanceof Error && e.message.includes(" 404 "))) throw e;
+    if (!(e instanceof BunnyError && e.status === 404)) throw e;
   }
 }
 
@@ -116,6 +136,13 @@ export function embedUrl(videoId: string, { startSec = 0, autoplay = false }: { 
     params.set("expires", String(expires));
   }
   return { src: `https://player.mediadelivery.net/embed/${libraryId}/${encodeURIComponent(videoId)}?${params}`, signed: Boolean(key) };
+}
+
+/** Does Bunny's player open this video for our website? 200: yes, 403: refused, 404: there's no such video, 0: no answer */
+export async function playerAnswer(videoId: string) {
+  const res = await fetch(embedUrl(videoId).src, { headers: { Referer: `${env.BETTER_AUTH_URL}/` }, cache: "no-store", signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  void res?.body?.cancel();
+  return res?.status ?? 0;
 }
 
 /** Where Bunny keeps a frame from the video, when the CDN hostname is configured. Stored like this; show it with `stillUrl`. */

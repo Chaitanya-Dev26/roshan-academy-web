@@ -58,7 +58,7 @@ export const subscription = pgTable(
     currentStart: timestamp("current_start", { withTimezone: true }),
     /** End of the paid (or granted) period. Null on a manual grant means "no end date". */
     currentEnd: timestamp("current_end", { withTimezone: true }),
-    /** The student cancelled: access continues until currentEnd, then Razorpay marks it cancelled */
+    /** The student cancelled it themselves. They keep access until currentEnd, and Razorpay can't charge any more. */
     cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
     razorpaySubscriptionId: text("razorpay_subscription_id").unique(),
     /** Admin's note on a manual grant, e.g. "Scholarship" */
@@ -82,7 +82,7 @@ export const payment = pgTable(
     razorpayPaymentId: text("razorpay_payment_id").notNull().unique(),
     amountPaise: integer("amount_paise").notNull(),
     currency: text("currency").notNull().default("INR"),
-    /** Razorpay payment status: captured, failed, refunded… */
+    /** Razorpay payment status: captured, failed… "refunded" when all of it went back, "chargeback" when the bank took it back */
     status: text("status").notNull(),
     method: text("method"),
     paidAt: timestamp("paid_at", { withTimezone: true }).notNull(),

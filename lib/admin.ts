@@ -1,15 +1,16 @@
 import "server-only";
 import { cache } from "react";
-import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, max, ne, or, sql, sum } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, max, ne, notInArray, or, sql, sum } from "drizzle-orm";
 import { db } from "@/db";
-import { announcement, courseModule, lesson, lessonProgress, moduleCover, payment, plan, subscription, user } from "@/db/schema";
+import { announcement, courseModule, lesson, lessonProgress, moduleCover, payment, plan, problem, subscription, user } from "@/db/schema";
 import { isLive } from "@/lib/access-rules";
 import { stillUrl } from "@/lib/bunny";
 import { coverUrl, lessonCoverUrl } from "@/lib/course";
-import { bunnyEnabled, razorpayEnabled } from "@/lib/env";
+import { bunnyEnabled, isLiveSite, razorpayEnabled, razorpayTestMode } from "@/lib/env";
 import { needOf, type Need } from "@/lib/lesson-state";
+import { isProblemKind, needsYou, problemKinds, wordsFor } from "@/lib/problem-texts";
 import { accessByUser, endsSoon, matches, perMonth, studentFilters, subState, SOON_DAYS, type StudentFilter, type SubState } from "@/lib/subscribers";
-import { lastWeeks, perWeek } from "@/lib/weeks";
+import { lastWeeks, perWeek, timeAgo } from "@/lib/weeks";
 
 /**
  * What the admin pages show. Every page calls requireAdmin() before using these: nothing here checks who is asking.
@@ -48,7 +49,8 @@ const allSubs = cache(async () =>
       amountPaise: plan.amountPaise,
     })
     .from(subscription)
-    .innerJoin(user, and(eq(user.id, subscription.userId), isStudent))
+    // Admins don't need a plan, but if one buys a plan to try the payments, it counts: the money is in the numbers too
+    .innerJoin(user, and(eq(user.id, subscription.userId), or(isStudent, eq(subscription.provider, "razorpay"))))
     .leftJoin(plan, eq(plan.id, subscription.planId))
     .orderBy(desc(subscription.createdAt)),
 );
@@ -131,10 +133,20 @@ export async function needsAttention(now: Date): Promise<Todo[]> {
       .orderBy(asc(courseModule.position), asc(lesson.position)),
   ]);
   const todos: Todo[] = [];
+
+  // Problems first. More than three would push everything else off the screen.
+  const SHOWN = 3;
+  const { list, counts } = await problemsPage({ show: "open", page: 1 });
+  for (const p of list.slice(0, SHOWN)) {
+    const about = [p.email, p.details.paise && `₹${Math.round(p.details.paise / 100).toLocaleString("en-IN")}`, p.details.plan, timeAgo(p.lastAt, now)];
+    todos.push({ key: p.id, title: p.words.title, detail: about.filter(Boolean).join(" · "), href: `/admin/problems#${p.id}`, action: "What to do" });
+  }
+  if (counts.open > SHOWN) todos.push({ key: "problems", title: `${counts.open - SHOWN} more ${counts.open - SHOWN === 1 ? "problem" : "problems"}`, detail: "Each one says what to do.", href: "/admin/problems", action: "See all" });
+
   const people = (n: number) => `${n} ${n === 1 ? "student" : "students"}`;
   /** Opens the sub module when there's only one, its module when they're all in the same one, else the list of modules */
   const add = (need: Need, one: string, many: string, detail: string, action: string) => {
-    const found = lessons.filter((l) => needOf(l, l.modulePublished) === need);
+    const found = lessons.filter((l) => needOf(l, l.modulePublished) === need && !(need === "failed" && said.has(l.id)));
     const first = found[0];
     if (!first) return;
     const home = `/admin/content/${first.moduleId}`;
@@ -142,6 +154,9 @@ export async function needsAttention(now: Date): Promise<Todo[]> {
       found.length === 1 ? [`${home}/${first.id}`, `“${first.title || "Untitled"}”. `] : found.every((l) => l.moduleId === first.moduleId) ? [home, `In ${first.moduleTitle || "an untitled module"}. `] : ["/admin/content", ""];
     todos.push({ key: need, title: found.length === 1 ? one : `${found.length} ${many}`, detail: where + detail, href, action, ...(need === "stuck" && { uploads: found.map((l) => l.id) }) });
   };
+
+  // A failed video that's already among the problems isn't said twice
+  const said = new Set((await db.select({ id: problem.subject }).from(problem).where(and(eq(problem.kind, "video-failed"), isNull(problem.solvedAt)))).map((p) => p.id));
 
   const problems = subs.filter((s) => s.provider === "razorpay" && subState(s, now) === "problem");
   if (problems.length) todos.push({ key: "pay", title: `Payment failed for ${people(problems.length)}`, detail: "Their renewal didn't go through, so they may lose access.", href: "/admin/subscriptions?show=problem", action: "See who" });
@@ -183,7 +198,7 @@ export async function gettingStarted(): Promise<Step[] | null> {
     { title: "Give a module its background picture", detail: "Open the module and choose one at the top.", done: c!.n > 0, href: "/admin/content" },
     { title: "Publish your first module", detail: "Students only see what you publish.", done: m!.live > 0, href: "/admin/content" },
     { title: "Say hello to your students", detail: "Post a first announcement.", done: a!.n > 0, href: "/admin/announcements" },
-    { title: "Connect payments", detail: "Needed before anyone can buy a plan. Your developer sets this up with your Razorpay account.", done: razorpayEnabled, href: "/admin/subscriptions" },
+    { title: "Connect payments", detail: "Needed before anyone can buy a plan. Your developer sets this up with your Razorpay account.", done: razorpayEnabled && !(razorpayTestMode && isLiveSite), href: "/admin/subscriptions" },
   ];
   return steps.every((s) => s.done) ? null : steps;
 }
@@ -486,3 +501,39 @@ export async function moduleForEditing(moduleId: string) {
 }
 export type EditorModule = NonNullable<Awaited<ReturnType<typeof moduleForEditing>>>;
 export type EditorLesson = EditorModule["lessons"][number];
+
+// ---------------- Problems ----------------
+
+/** "open" needs someone, "info" is good to know, "solved" is over */
+export const problemFilters = ["open", "info", "solved"] as const;
+export type ProblemFilter = (typeof problemFilters)[number];
+const PROBLEMS_PER_PAGE = 20;
+const urgent = problemKinds.filter(needsYou);
+
+export async function problemsPage({ show, page, userId }: { show: ProblemFilter; page: number; userId?: string }) {
+  const is = {
+    open: and(isNull(problem.solvedAt), inArray(problem.kind, urgent)),
+    info: and(isNull(problem.solvedAt), notInArray(problem.kind, urgent)),
+    solved: isNotNull(problem.solvedAt),
+  };
+  const mine = userId ? eq(problem.userId, userId) : undefined;
+  const [c] = await db
+    .select({ open: sql<number>`count(*) filter (where ${is.open})`.mapWith(Number), info: sql<number>`count(*) filter (where ${is.info})`.mapWith(Number), solved: sql<number>`count(*) filter (where ${is.solved})`.mapWith(Number) })
+    .from(problem)
+    .where(mine);
+  const counts = c!;
+  const pages = Math.max(1, Math.ceil(counts[show] / PROBLEMS_PER_PAGE));
+  const at = Math.min(Math.max(1, page), pages);
+  const rows = await db
+    .select({ p: problem, name: user.name, email: user.email, image: user.image })
+    .from(problem)
+    .leftJoin(user, eq(user.id, problem.userId))
+    .where(and(is[show], mine))
+    .orderBy(desc(show === "solved" ? problem.solvedAt : problem.lastAt))
+    .limit(PROBLEMS_PER_PAGE)
+    .offset((at - 1) * PROBLEMS_PER_PAGE);
+  // A kind that a later version of the site doesn't have any more has no words
+  const list = rows.flatMap(({ p, ...who }) => (isProblemKind(p.kind) ? [{ ...p, ...who, words: wordsFor(p.kind, p.details, who.name) }] : []));
+  return { list, counts, page: at, pages };
+}
+export type ProblemItem = Awaited<ReturnType<typeof problemsPage>>["list"][number];

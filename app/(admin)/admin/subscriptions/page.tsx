@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/session";
-import { razorpayEnabled } from "@/lib/env";
+import { isLiveSite, razorpayEnabled, razorpayTestMode } from "@/lib/env";
 import { subscriberFilters, subscriptionsPage, type SubscriberFilter } from "@/lib/admin";
 import { dateFmt, tierLabels, tiers } from "@/lib/course-meta";
 import { SubscriptionsTabs } from "@/components/admin/SubscriptionsTabs";
@@ -58,6 +58,11 @@ async function Subscriptions({ searchParams }: { searchParams: Promise<Record<st
               Students
             </Link>{" "}
             and choose “Give access”.
+          </Notice>
+        )}
+        {razorpayEnabled && razorpayTestMode && (
+          <Notice>
+            <span className="font-medium">Payments are in test mode.</span> No real money moves{isLiveSite && ", and only admins and accounts chosen by your developer can pay"}.
           </Notice>
         )}
 

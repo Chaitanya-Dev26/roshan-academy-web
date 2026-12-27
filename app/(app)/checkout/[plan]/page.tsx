@@ -6,8 +6,8 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { plan } from "@/db/schema";
 import { getSession, requireUser } from "@/lib/session";
-import { razorpayEnabled } from "@/lib/env";
-import { blockingSubscription, inr } from "@/lib/billing";
+import { razorpayTestMode } from "@/lib/env";
+import { blockingSubscription, inr, paymentsOpenFor } from "@/lib/billing";
 import { pricing } from "@/lib/content";
 import { tierLabels } from "@/lib/course-meta";
 import { CheckoutButton } from "@/components/billing/CheckoutButton";
@@ -67,13 +67,33 @@ async function Checkout({ params }: { params: Promise<{ plan: string }> }) {
                 See it in Billing
               </Link>
             </Notice>
-          ) : !razorpayEnabled || !p.razorpayPlanId ? (
+          ) : !paymentsOpenFor(user) || !p.razorpayPlanId ? (
             <Notice>You can&apos;t buy a plan just yet. Payments open soon, so please check back.</Notice>
           ) : (
-            <CheckoutButton planSlug={p.slug} label={`Pay ${inr(p.amountPaise)}`} />
+            <>
+              {razorpayTestMode && (
+                <div className="mb-4">
+                  <Notice>
+                    <span className="font-medium">Test payment: no real money is taken.</span> Pay with the card <span className="whitespace-nowrap">4718 6091 0820 4366</span>, any future date and any CVV.
+                  </Notice>
+                </div>
+              )}
+              <CheckoutButton planSlug={p.slug} label={`Pay ${inr(p.amountPaise)}`} />
+            </>
           )}
-          <p className="mt-4 text-[13px] leading-relaxed text-muted">
-            Paid through Razorpay with UPI Autopay or your card. It renews every {per} until you cancel, which you can do anytime in Billing, and you keep watching until the end of the time you paid for.
+          <p className="mt-4 text-[14px] leading-relaxed">
+            <span className="font-medium">Renews every {per} until you cancel. Payments aren&apos;t refunded.</span> You can cancel anytime in Billing and keep watching until the end of the {per} you paid for.
+          </p>
+          <p className="mt-2 text-[13px] leading-relaxed text-muted">
+            You pay through Razorpay with UPI Autopay or your card. By paying you agree to our{" "}
+            <Link href="/terms" className={link}>
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/refunds" className={link}>
+              Refund policy
+            </Link>
+            .
             {p.amountPaise > AFA_LIMIT_PAISE && " Because this is above ₹15,000, your bank asks you to approve each renewal with an OTP or UPI PIN."}
           </p>
         </div>

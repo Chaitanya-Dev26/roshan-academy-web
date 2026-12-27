@@ -76,6 +76,7 @@ export default function SignupForm({ google }: { google: boolean }) {
       {/* Shown even before Google sign-in is configured, so the design can be reviewed */}
       <GoogleButton
         next={next}
+        onProblem={setNotice}
         className={`${btnSecondary} w-full gap-3 disabled:opacity-70`}
         onUnavailable={google ? undefined : () => setNotice("Google sign-in isn't set up yet. Please use your email for now.")}
       />

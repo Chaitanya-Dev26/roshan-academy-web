@@ -44,7 +44,7 @@ export default function TermsPage() {
           body: [
             <>
               You can cancel any time from the <Link href="/billing" className="text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-fg">Billing</Link> page. You keep
-              access until the end of the period you&apos;ve paid for, and you won&apos;t be charged again. Refunds are covered in our{" "}
+              access until the end of the period you&apos;ve paid for, and you won&apos;t be charged again. Payments you&apos;ve already made aren&apos;t refunded, except for double or wrong charges. See our{" "}
               <Link href="/refunds" className="text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-fg">Refund policy</Link>.
             </>,
           ],

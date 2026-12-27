@@ -19,6 +19,9 @@
     "user:role": "tsx --env-file=.env.local scripts/set-role.ts",
     "db:seed": "tsx --env-file=.env.local scripts/seed-modules.ts",
     "test": "tsx --test lib/*.test.ts",
+    "test:payments": "tsx --conditions=react-server --test tests/payments.test.ts",
+    "test:website": "tsx --conditions=react-server --test tests/website.test.ts",
+    "problems:test": "./scripts/demo.sh problems",
     "billing:plans": "tsx --env-file=.env.local scripts/seed-plans.ts",
     "test:e2e": "playwright test"
   },

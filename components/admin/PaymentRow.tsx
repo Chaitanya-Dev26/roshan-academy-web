@@ -9,6 +9,7 @@ const states: Record<string, { state: StatusState; label: string }> = {
   created: { state: "half", label: "Started" },
   refunded: { state: "off", label: "Refunded" },
   failed: { state: "alert", label: "Failed" },
+  chargeback: { state: "alert", label: "Taken back by bank" },
 };
 const methods: Record<string, string> = { upi: "UPI", card: "Card", netbanking: "Net banking", wallet: "Wallet", emandate: "Bank mandate" };
 

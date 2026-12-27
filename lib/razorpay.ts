@@ -9,6 +9,9 @@ import { subscriptionStatuses, type SubscriptionStatus } from "@/lib/access-rule
  */
 
 const API = "https://api.razorpay.com/v1";
+/** Better an error we can handle than a page that hangs. For creating and cancelling, the answer is worth waiting for. */
+const READ_TIMEOUT_MS = 5000;
+const WRITE_TIMEOUT_MS = 10_000;
 
 function config() {
   const keyId = env.RAZORPAY_KEY_ID;
@@ -20,6 +23,7 @@ function config() {
 export class RazorpayError extends Error {
   constructor(
     message: string,
+    /** HTTP status, or 0 when Razorpay didn't answer */
     readonly status: number,
     /** Razorpay's own description, safe to show to the user */
     readonly description?: string,
@@ -27,6 +31,9 @@ export class RazorpayError extends Error {
     super(message);
   }
 }
+
+/** An id Razorpay doesn't have. That's also the answer for test ids when live keys are used, and the other way round. */
+export const isUnknownId = (e: unknown) => e instanceof RazorpayError && e.status === 400 && /could not be found|does not exist/i.test(e.description ?? "");
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const { keyId, keySecret } = config();
@@ -39,11 +46,15 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...init.headers,
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(init.method ? WRITE_TIMEOUT_MS : READ_TIMEOUT_MS),
+  }).catch((e: unknown) => {
+    throw new RazorpayError(`Razorpay ${init.method ?? "GET"} ${path} got no answer: ${e instanceof Error ? e.message : e}`, 0);
   });
-  const body = (await res.json().catch(() => ({}))) as T & { error?: { description?: string } };
-  if (!res.ok) {
-    const description = body.error?.description;
-    throw new RazorpayError(`Razorpay ${init.method ?? "GET"} ${path} failed: ${res.status} ${description ?? ""}`.trim(), res.status, description);
+  const body = (await res.json().catch(() => null)) as (T & { error?: { description?: string } }) | null;
+  // An answer that isn't JSON (an error page, or cut off halfway) tells us nothing, even with status 200
+  if (!res.ok || !body) {
+    const description = body?.error?.description;
+    throw new RazorpayError(`Razorpay ${init.method ?? "GET"} ${path} failed: ${res.status} ${description ?? (body ? "" : "unreadable answer")}`.trim(), res.status, description);
   }
   return body;
 }
@@ -64,15 +75,41 @@ export type RazorpaySubscription = {
   notes?: Record<string, string> | unknown[];
 };
 
-/** Subset of Razorpay's payment entity (in subscription.charged webhooks). Amount in paise, time in Unix seconds. */
+/** Subset of Razorpay's payment entity (in subscription.charged webhooks). Amounts in paise, time in Unix seconds. */
 export type RazorpayPayment = {
   id: string;
   amount: number;
+  amount_refunded?: number | null;
   currency: string;
   status: string;
   method?: string | null;
+  invoice_id?: string | null;
   created_at: number;
+  /** Why it failed (https://razorpay.com/docs/errors/payments/list/) */
+  error_code?: string | null;
+  error_description?: string | null;
+  error_reason?: string | null;
+  error_step?: string | null;
+  error_source?: string | null;
 };
+
+/** A way to pay that has problems at Razorpay (https://razorpay.com/docs/api/payments/downtime/entity/) */
+export type RazorpayDowntime = { id: string; method: string; status: string; severity?: string | null; instrument?: Record<string, unknown> | null };
+
+/** Subset of Razorpay's bill for one month or year of a subscription. It has a payment_id once it's paid. */
+export type RazorpayInvoice = {
+  id: string;
+  subscription_id: string | null;
+  payment_id: string | null;
+  status: string;
+  amount: number;
+  amount_paid: number;
+  currency: string;
+  billing_start: number | null;
+  billing_end: number | null;
+  paid_at: number | null;
+};
+export type PaidInvoice = RazorpayInvoice & { payment_id: string };
 
 export function createPlan(input: { period: "monthly" | "yearly"; name: string; amountPaise: number; currency?: string; notes?: Record<string, string> }) {
   return request<RazorpayPlan>("/plans", {
@@ -86,11 +123,16 @@ export function createPlan(input: { period: "monthly" | "yearly"; name: string; 
   });
 }
 
+export function fetchPlan(id: string) {
+  return request<RazorpayPlan>(`/plans/${encodeURIComponent(id)}`);
+}
+
 /**
  * A subscription the student then authorises in Checkout. It renews every period until cancelled.
  * Razorpay requires a billing-cycle count: 10 years' worth (their documented maximum charge period).
+ * It can only be paid until `payBefore`, so a checkout someone left open can't be paid weeks later.
  */
-export function createSubscription(input: { planId: string; period: "monthly" | "yearly"; notes: Record<string, string> }) {
+export function createSubscription(input: { planId: string; period: "monthly" | "yearly"; payBefore: Date; notes: Record<string, string> }) {
   return request<RazorpaySubscription>("/subscriptions", {
     method: "POST",
     body: JSON.stringify({
@@ -98,6 +140,7 @@ export function createSubscription(input: { planId: string; period: "monthly" | 
       total_count: input.period === "monthly" ? 120 : 10,
       quantity: 1,
       customer_notify: true,
+      expire_by: Math.floor(input.payBefore.getTime() / 1000),
       notes: input.notes,
     }),
   });
@@ -107,15 +150,37 @@ export function fetchSubscription(id: string) {
   return request<RazorpaySubscription>(`/subscriptions/${encodeURIComponent(id)}`);
 }
 
+/** Only works for payments of the last 180 days */
 export function fetchPayment(id: string) {
   return request<RazorpayPayment>(`/payments/${encodeURIComponent(id)}`);
 }
 
-/** atCycleEnd: keep access until the paid period ends (what students get); false cancels immediately */
-export function cancelSubscription(id: string, atCycleEnd: boolean) {
+/** Ways to pay that have problems right now */
+export async function fetchDowntimes(method: "upi" | "card") {
+  const { items = [] } = await request<{ items?: RazorpayDowntime[] }>(`/payments/downtimes?method=${method}`);
+  return items.filter((d) => d.status === "started" || d.status === "updated");
+}
+
+export function fetchInvoice(id: string) {
+  return request<RazorpayInvoice>(`/invoices/${encodeURIComponent(id)}`);
+}
+
+/** Every bill of this subscription that was paid, newest first. This is Razorpay's own proof of what a student paid for. */
+export async function fetchPaidInvoices(subscriptionId: string) {
+  const { items = [] } = await request<{ items?: RazorpayInvoice[] }>(`/invoices?subscription_id=${encodeURIComponent(subscriptionId)}&count=100`);
+  return items
+    .filter((i): i is PaidInvoice => i.subscription_id === subscriptionId && i.status === "paid" && Boolean(i.payment_id))
+    .sort((a, b) => (b.billing_end ?? b.paid_at ?? 0) - (a.billing_end ?? a.paid_at ?? 0));
+}
+
+/**
+ * Stops a subscription at once: Razorpay can't charge again, and stops retrying a failed payment. Can't be undone.
+ * The student keeps the time they paid for, because our side remembers it (lib/billing-rules.ts).
+ */
+export function cancelSubscription(id: string) {
   return request<RazorpaySubscription>(`/subscriptions/${encodeURIComponent(id)}/cancel`, {
     method: "POST",
-    body: JSON.stringify({ cancel_at_cycle_end: atCycleEnd }),
+    body: JSON.stringify({ cancel_at_cycle_end: false }),
   });
 }
 

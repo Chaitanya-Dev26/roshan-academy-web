@@ -12,6 +12,7 @@ const nav: NavItem[] = [
   { label: "Students", href: "/admin/students", icon: "students" },
   { label: "Subscriptions", short: "Plans", href: "/admin/subscriptions", icon: "subscriptions" },
   { label: "Announcements", short: "News", href: "/admin/announcements", icon: "announce" },
+  { label: "Problems", href: "/admin/problems", icon: "problem" },
 ];
 
 /**
