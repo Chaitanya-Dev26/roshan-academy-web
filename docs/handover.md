@@ -44,9 +44,10 @@ The code is finished and tested on the user's Mac, and the site is **live since 
 
 | What | State on 27 Dec 2026 |
 |---|---|
-| Live address | https://roshan-academy-web.vercel.app is the new site since 27 Dec 2026 (`2ab9824`). Tested: all public pages, database, Google login up to Google's page, webhook signature |
-| Last build on Vercel | Worked (27 Dec, `main`). The account is on the free plan, which doesn't allow commercial sites |
-| Live database | On Neon. All 9 migrations (since 27 Dec), 6 plans, 6 hidden modules. The user's own account is admin there. They published a module called "test" with a 2-second video, to be hidden or deleted |
+| Live address | https://roshan-academy-web.vercel.app is the new site since 27 Dec 2026 (now `be7ff98`). Tested: all public pages, database, Google login up to Google's page, webhook signature |
+| Last build on Vercel | Worked (27 Dec, `main`). Builds of the working branch ("Preview") always fail, because Vercel only has settings for production. GitHub shows that failure on the same commit, so look at the production build itself |
+| Vercel plan | The account is on the free plan, which doesn't allow commercial sites |
+| Live database | On Neon. All 10 migrations (since 27 Dec), 6 plans, 6 hidden modules. The user's own account is admin there. They published a module called "test" with a 2-second video, to be hidden or deleted |
 | Services that work | Neon and Bunny. Sentry receives errors. Resend only in test mode |
 | Payments | Work in Test Mode on the user's Mac. **Not committed yet** (check `git status`), and the live site has no Razorpay keys |
 | Services not finished | Razorpay (live site, KYC, live keys), an own domain |
@@ -495,4 +496,4 @@ RESEND_API_KEY= PW_CHANNEL=chrome npm run test:e2e           # 5 browser tests
 
 ## Problems page and plain messages (27 Dec 2026)
 
-Payments, videos, emails, login and crashes are built, not committed: see `docs/problems.md`. The daily payment check is postponed until just before the first real payment. The live database needs migration 0009 before this version is deployed.
+Payments, videos, emails, login and crashes are built and live since 27 Dec 2026 (`be7ff98`): see `docs/problems.md`. The daily payment check is postponed until just before the first real payment. Migration 0009 is on the live database.

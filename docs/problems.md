@@ -16,7 +16,7 @@ Every problem is written in plain English once, in `lib/problem-texts.ts`: what 
 
 **Try all of them in the demo:** `npm run problems:test`. Remove them again: `npm run problems:test -- clear`.
 
-**Before the live site gets this version:** run the migration `0009_problems` on Neon first, or the admin's Overview fails. In Razorpay's webhook also switch on:
+**When the live site gets its Razorpay webhook,** also switch on:
 `payment.failed`, `payment.dispute.created`, `payment.dispute.action_required`, `payment.dispute.won`, `payment.dispute.lost`, `payment.dispute.closed`, `payment.downtime.started`, `payment.downtime.updated`, `payment.downtime.resolved`.
 
 ## What is covered
@@ -29,4 +29,6 @@ Every problem is written in plain English once, in `lib/problem-texts.ts`: what 
 
 Tests: `npm test`, `npm run test:payments`, `npm run test:website`.
 
-**Later (decided 27 Dec 2026):** Sentry's uptime check when this version goes live. Before the first real payment: a daily check of all plans against Razorpay, which also deletes old solved entries and closes old "way to pay is down" entries. Hourly with Vercel Pro.
+**Is the site online?** Sentry opens the homepage every 5 minutes (monitor "Is the website online?", since 27 Dec 2026) and sends an email after 3 failures in a row. Change its address when the domain changes.
+
+**Later (decided 27 Dec 2026):** before the first real payment: a daily check of all plans against Razorpay, which also deletes old solved entries and closes old "way to pay is down" entries. Hourly with Vercel Pro.
