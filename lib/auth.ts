@@ -7,7 +7,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { sessionsOverLimit } from "@/lib/device-limit";
 import * as schema from "@/db/schema";
-import { env, googleEnabled } from "@/lib/env";
+import { emailLogin, env, googleEnabled } from "@/lib/env";
 import { tellError } from "@/lib/problems";
 import { resetPasswordEmail, sendEmail, verificationEmail } from "@/lib/email";
 
@@ -17,6 +17,9 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   trustedOrigins: [env.BETTER_AUTH_URL],
   database: drizzleAdapter(db, { provider: "pg", schema }),
+
+  // The forms are covered then, and these addresses don't answer either
+  disabledPaths: emailLogin ? [] : ["/sign-up/email", "/sign-in/email", "/request-password-reset", "/send-verification-email"],
 
   emailAndPassword: {
     enabled: true,

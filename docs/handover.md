@@ -210,6 +210,7 @@ Not used here, so don't look for them: Prisma, Supabase, Firebase, Clerk, NextAu
 - **Why:** simple, reliable, and the free plan is enough at the start (3,000 emails a month, 100 a day).
 - **State:** the sender is `onboarding@resend.dev`, which only delivers to the Resend account owner's own address. New students must confirm their email before they can log in, so **nobody else can sign up yet**. Password resets don't arrive either.
 - **To finish:** buy a domain → Resend → Domains → Add domain → add the DNS records it shows → wait for "Verified" → set `EMAIL_FROM` to an address on that domain, in Vercel → redeploy → try sign-up and password reset with a normal Gmail address.
+- **Email login is switched off on the live site** (`emailLogin` in `lib/env.ts`): the forms on Login and Create account are covered ("Please use Continue with Google for now"), and the addresses behind them answer 404. An unconfirmed email account would block Google for the same address (`account_not_linked`). When the domain is verified: `EMAIL_LOGIN=on` in Vercel → redeploy. On your own computer it's on; to see the cover there: `EMAIL_LOGIN=off npm run dev:demo`.
 - The API key may only send. Whether a domain is verified can only be seen in Resend's dashboard.
 
 ### Razorpay (payments): works in Test Mode

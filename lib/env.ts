@@ -21,6 +21,8 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: optional,
   RESEND_API_KEY: optional,
   EMAIL_FROM: z.string().min(3).default("Roshan Trading Academy <onboarding@resend.dev>"),
+  // "on" or "off": logging in and signing up with email and password. See emailLogin below.
+  EMAIL_LOGIN: optional,
   // Bunny Stream (videos). All optional until Phase 2 is set up; uploads are disabled when unset.
   BUNNY_STREAM_LIBRARY_ID: optional,
   BUNNY_STREAM_API_KEY: optional,
@@ -67,3 +69,10 @@ export const razorpayTestMode = Boolean(env.RAZORPAY_KEY_ID?.startsWith("rzp_tes
 
 /** On the live site (and in any production build) */
 export const isLiveSite = env.NODE_ENV === "production";
+
+/**
+ * Email and password, next to Google. Off on the live site until a domain is connected in Resend: the email to confirm
+ * the account wouldn't arrive, and the unconfirmed account then blocks Google for the same address.
+ * To switch it on there: EMAIL_LOGIN=on in Vercel, then deploy again.
+ */
+export const emailLogin = env.EMAIL_LOGIN ? env.EMAIL_LOGIN === "on" : !isLiveSite;

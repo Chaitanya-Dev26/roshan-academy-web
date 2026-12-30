@@ -6,7 +6,7 @@ import PortraitPanel from "@/components/auth/light/PortraitPanel";
 import SignupForm from "@/components/auth/SignupForm";
 import { FormSkeleton, authLink } from "@/components/auth/light/fields";
 import AuthSwitchLink from "@/components/auth/AuthSwitchLink";
-import { googleEnabled } from "@/lib/env";
+import { emailLogin, googleEnabled } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Create account" };
 
@@ -34,7 +34,7 @@ export default function SignupPage() {
       panel={<PortraitPanel quote="Learn the process, not the tips." />}
     >
       <Suspense fallback={<FormSkeleton rows={3} />}>
-        <SignupForm google={googleEnabled} />
+        <SignupForm google={googleEnabled} emailLogin={emailLogin} />
       </Suspense>
     </AuthSplit>
   );

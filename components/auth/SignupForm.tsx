@@ -6,14 +6,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { safeNext } from "@/lib/safe-next";
 import { btnSecondary } from "@/components/landing-v2/ui";
-import { Divider, Field, Notice, PasswordField, PasswordStrength, SubmitButton, authLink } from "./light/fields";
+import { Divider, EmailFormCover, Field, Notice, PasswordField, PasswordStrength, SubmitButton, authLink } from "./light/fields";
 import GoogleButton from "./GoogleButton";
 
 type Errors = { name?: React.ReactNode; email?: React.ReactNode; password?: React.ReactNode };
 
 const looksLikeEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
-export default function SignupForm({ google }: { google: boolean }) {
+export default function SignupForm({ google, emailLogin }: { google: boolean; emailLogin: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
@@ -81,6 +81,7 @@ export default function SignupForm({ google }: { google: boolean }) {
         onUnavailable={google ? undefined : () => setNotice("Google sign-in isn't set up yet. Please use your email for now.")}
       />
       <Divider label="or sign up with email" />
+      <EmailFormCover on={!emailLogin}>
       <form onSubmit={onSubmit} noValidate className="space-y-5">
         <Field label="Full name" name="name" autoComplete="name" maxLength={80} placeholder="Your name" error={errors.name} onChange={clear("name")} />
         <Field
@@ -110,18 +111,19 @@ export default function SignupForm({ google }: { google: boolean }) {
         <div className="pt-1">
           <SubmitButton pending={pending}>{pending ? "Creating your account…" : "Create account"}</SubmitButton>
         </div>
-        <p className="text-center text-[13px] leading-relaxed text-muted">
-          By creating an account you agree to the{" "}
-          <Link href="/terms" className="underline underline-offset-4 transition-colors hover:text-fg">
-            Terms
-          </Link>{" "}
-          and{" "}
-          <Link href="/privacy" className="underline underline-offset-4 transition-colors hover:text-fg">
-            Privacy Policy
-          </Link>
-          .
-        </p>
       </form>
+      </EmailFormCover>
+      <p className="text-center text-[13px] leading-relaxed text-muted">
+        By creating an account you agree to the{" "}
+        <Link href="/terms" className="underline underline-offset-4 transition-colors hover:text-fg">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="underline underline-offset-4 transition-colors hover:text-fg">
+          Privacy Policy
+        </Link>
+        .
+      </p>
     </div>
   );
 }

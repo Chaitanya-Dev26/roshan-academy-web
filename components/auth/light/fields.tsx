@@ -140,6 +140,24 @@ export function Divider({ label = "or" }: { label?: string }) {
   );
 }
 
+/** Fades the email form and says to use Google, while logging in with email is switched off (EMAIL_LOGIN) */
+export function EmailFormCover({ on, children }: { on: boolean; children: React.ReactNode }) {
+  if (!on) return children;
+  return (
+    <div className="relative">
+      <div inert className="select-none opacity-35 blur-[1.5px]">
+        {children}
+      </div>
+      <div className="absolute inset-0 grid cursor-not-allowed place-items-center rounded-xl bg-white/30 p-4">
+        <div className="max-w-[300px] cursor-default rounded-2xl border border-line-strong bg-white px-6 py-5 text-center shadow-[0_12px_32px_-12px_rgba(0,0,0,0.18)]">
+          <p className="text-[15px] font-semibold text-fg">Email login is coming soon</p>
+          <p className="mt-1.5 text-balance text-[14px] leading-relaxed text-muted">Please use “Continue with Google” for now.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function FormSkeleton({ rows = 2 }: { rows?: number }) {
   return (
     <div className="space-y-5" aria-hidden>

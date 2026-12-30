@@ -8,6 +8,7 @@ import { safeNext } from "@/lib/safe-next";
 import { btnSecondary } from "@/components/landing-v2/ui";
 import {
   Divider,
+  EmailFormCover,
   Field,
   FormHead,
   Notice,
@@ -22,15 +23,29 @@ type Errors = { email?: string; password?: string };
 
 const looksLikeEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
-export default function LoginForm({ google }: { google: boolean }) {
+/** Google logins that fail come back here with ?error=google and the reason as a second error */
+function googleNotice(errors: string[], emailLogin: boolean) {
+  if (!errors.includes("google")) return null;
+  if (!errors.includes("account_not_linked"))
+    return "Google sign-in didn't complete. Please try again.";
+  return emailLogin
+    ? "You already signed up with this email and a password, but haven't confirmed it yet. Log in with them below, and we'll help you confirm your email."
+    : "This email has an unfinished sign-up, so Google can't use it yet. Please choose another Google account, or ask us to remove the old sign-up.";
+}
+
+export default function LoginForm({
+  google,
+  emailLogin,
+}: {
+  google: boolean;
+  emailLogin: boolean;
+}) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
   // Problems that aren't about one field (rate limit, Google, unknown)
   const [notice, setNotice] = useState<string | null>(
-    params.get("error") === "google"
-      ? "Google sign-in didn't complete. Please try again."
-      : null,
+    googleNotice(params.getAll("error"), emailLogin),
   );
   const [errors, setErrors] = useState<Errors>({});
   const [pending, setPending] = useState(false);
@@ -38,7 +53,7 @@ export default function LoginForm({ google }: { google: boolean }) {
   const [email, setEmail] = useState("");
 
   // ?forgot=1 swaps the login form for the forgot-password form, keeping ?next= either way
-  const forgot = params.get("forgot") === "1";
+  const forgot = emailLogin && params.get("forgot") === "1";
   const keepNext: Record<string, string> = params.get("next") ? { next } : {};
   const loginHref = `/login${params.get("next") ? `?${new URLSearchParams(keepNext)}` : ""}`;
   const forgotHref = `/login?${new URLSearchParams({ forgot: "1", ...keepNext })}`;
@@ -125,6 +140,7 @@ export default function LoginForm({ google }: { google: boolean }) {
           }
         />
         <Divider label="or log in with email" />
+        <EmailFormCover on={!emailLogin}>
         <form onSubmit={onSubmit} noValidate className="space-y-5">
           <Field
             label="Email"
@@ -163,6 +179,7 @@ export default function LoginForm({ google }: { google: boolean }) {
             </SubmitButton>
           </div>
         </form>
+        </EmailFormCover>
       </div>
     </div>
   );

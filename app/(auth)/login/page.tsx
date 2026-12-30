@@ -6,7 +6,7 @@ import PortraitPanel from "@/components/auth/light/PortraitPanel";
 import LoginForm from "@/components/auth/LoginForm";
 import { FormSkeleton, authLink } from "@/components/auth/light/fields";
 import AuthSwitchLink from "@/components/auth/AuthSwitchLink";
-import { googleEnabled } from "@/lib/env";
+import { emailLogin, googleEnabled } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Log in" };
 
@@ -32,7 +32,7 @@ export default function LoginPage() {
       panel={<PortraitPanel quote="Plan the trade. Then trade the plan." />}
     >
       <Suspense fallback={<FormSkeleton />}>
-        <LoginForm google={googleEnabled} />
+        <LoginForm google={googleEnabled} emailLogin={emailLogin} />
       </Suspense>
     </AuthSplit>
   );

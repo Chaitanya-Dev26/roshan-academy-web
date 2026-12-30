@@ -369,7 +369,7 @@ export const problems = {
     words: () => ({
       title: "Logging in with Google isn't working.",
       happened: "Someone chose their Google account, but the website and Google couldn't finish the login. That happens when the Google secret was changed or deleted.",
-      sees: "“Google sign-in didn't complete. Please try again.” Logging in with email and password still works.",
+      sees: "“Google sign-in didn't complete. Please try again.”",
       todo: "Try it yourself in a private window. If it fails, compare the client secret in the Google Cloud Console with GOOGLE_CLIENT_SECRET in Vercel.",
     }),
   },
@@ -378,8 +378,8 @@ export const problems = {
     words: (d) => ({
       title: "Someone couldn't log in with Google.",
       happened: d.reason ?? "Google login works, but not for this account.",
-      sees: "“Google sign-in didn't complete. Please try again.”",
-      todo: "Nothing. If they write to you, ask them to log in with their email and password.",
+      sees: "The login page, with a message that Google login didn't work for them.",
+      todo: "Nothing. If they write to you and have an unfinished sign-up with the same email, ask your developer to remove it. Then Google works.",
     }),
   },
 

@@ -38,7 +38,7 @@ export default function GoogleButton({
             ? "Too many attempts. Please wait a minute and try again."
             : error.status === 503 && error.message
               ? error.message
-              : "Google sign-in isn't working right now. Please use your email for now.",
+              : "Google sign-in isn't working right now. Please try again in a few minutes.",
         );
       }}
       className={className ?? `${buttonClass("ghost", "lg")} w-full gap-3`}
